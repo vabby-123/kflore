@@ -303,7 +303,7 @@ async function main() {
   // ---------- CMS singletons ----------
   await db
     .insert(homepage)
-    .values({ id: "homepage", aboutHeading: "Flowers with feeling.", aboutImage: PLACEHOLDER("about-story"), aboutExcerpt: "KFLORÉ is a family florist bringing thoughtful, handcrafted arrangements to every occasion." })
+    .values({ id: "homepage", aboutHeading: "Flowers with feeling.", aboutImage: "/images/photos/our-story-bouquet.jpg", aboutExcerpt: "KFLORÉ is a family florist bringing thoughtful, handcrafted arrangements to every occasion." })
     .onConflictDoNothing();
 
   await db
@@ -315,7 +315,7 @@ async function main() {
       story: "What began as a little dream blossomed into Keshwini Florist, a journey built on love, passion and a deep appreciation for the beauty of flowers. With every bouquet created and every special moment celebrated that dream grew into something truly meaningful.\n\nToday, we turn a new page in our story with the introduction of K FLORÉ - a fresh name and a new identity that carry forward the same love, dedication and passion behind every petal. We believe that every flower tells a story, every bouquet expresses an emotion and every creation holds a little magic. As we embrace this beautiful new chapter, our fairytale continues to bloom, bringing beauty, joy and heartfelt moments to life, one blossom at a time.",
       mission: "To craft timeless floral expressions for every story, delivered with care.",
       values: ["Craftsmanship", "Freshness", "Thoughtful Service"],
-      image: PLACEHOLDER("about-story"),
+      image: "/images/photos/our-story-bouquet.jpg",
     })
     .onConflictDoUpdate({ target: aboutPage.id, set: { founderName: "Keshwini Ganesan" } });
 
