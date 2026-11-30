@@ -46,7 +46,6 @@ const siteSchema = z.object({
   featuredHeading: z.string().min(1).max(80),
   paymentTngQrImage: z.string(),
   paymentDuitnowQrImage: z.string(),
-  paymentMaybankQrImage: z.string(),
   paymentBankDetails: z.string().max(600),
 });
 
@@ -64,7 +63,6 @@ export async function updateSiteSettings(_prev: FormActionState, formData: FormD
     featuredHeading: str(formData, "featuredHeading"),
     paymentTngQrImage: str(formData, "paymentTngQrImage"),
     paymentDuitnowQrImage: str(formData, "paymentDuitnowQrImage"),
-    paymentMaybankQrImage: str(formData, "paymentMaybankQrImage"),
     paymentBankDetails: str(formData, "paymentBankDetails"),
   });
   if (!parsed.success) return fail(parsed.error);
@@ -75,7 +73,6 @@ export async function updateSiteSettings(_prev: FormActionState, formData: FormD
     announcementEnabled: formData.get("announcementEnabled") === "on",
     paymentTngQrImage: parsed.data.paymentTngQrImage || null,
     paymentDuitnowQrImage: parsed.data.paymentDuitnowQrImage || null,
-    paymentMaybankQrImage: parsed.data.paymentMaybankQrImage || null,
     paymentBankDetails: parsed.data.paymentBankDetails || null,
   };
   await db

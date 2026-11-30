@@ -67,7 +67,7 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
       return { success: false, message: "Card/FPX payment isn't switched on right now — please choose another payment method." };
     }
   }
-  // Manual methods (DuitNow QR, TNG, Maybank QRPay, bank transfer) are always available: when the admin has
+  // Manual methods (DuitNow QR, TNG, bank transfer) are always available: when the admin has
   // not saved a QR/bank detail yet, the customer is told we'll send the details over WhatsApp.
 
   // Re-price every line from the database (ignore whatever the client thought the price was).

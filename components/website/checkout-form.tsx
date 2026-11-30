@@ -38,11 +38,12 @@ export function CheckoutForm({
   // Every manual method is always offered. If a QR / bank detail hasn't been saved in the admin yet,
   // checkout tells the customer we'll WhatsApp them the details right after the order is placed.
   const availableMethods = useMemo<PaymentMethod[]>(
-    () => [...(billplzEnabled ? (["billplz"] as const) : []), "duitnow_qr", "tng_qr", "maybank_qr", "bank_transfer"],
+    () => [...(billplzEnabled ? (["billplz"] as const) : []), "duitnow_qr", "tng_qr", "bank_transfer"],
     [billplzEnabled]
   );
 
-  const [method, setMethod] = useState<PaymentMethod | undefined>(availableMethods[0]);
+  // Nothing is pre-selected: the customer picks the payment method.
+  const [method, setMethod] = useState<PaymentMethod>();
 
   const itemsJson = useMemo(
     () => JSON.stringify(items.map((i) => ({ productId: i.productId, variant: i.variant ?? null, quantity: i.quantity }))),
@@ -86,15 +87,6 @@ export function CheckoutForm({
     );
   }
 
-  if (!method) {
-    return (
-      <div className="flex flex-col items-center gap-4 py-12 text-center">
-        <p className="text-sm text-taupe">No payment method is available right now — please order via WhatsApp instead.</p>
-        <WhatsAppButton phoneNumber={whatsappNumber} message={whatsappMessage} />
-      </div>
-    );
-  }
-
   const err = (k: string) => state.fieldErrors?.[k]?.[0];
   const isManual = method !== "billplz";
 
@@ -102,7 +94,7 @@ export function CheckoutForm({
     <div className="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-16">
       <form action={formAction} className="flex flex-col gap-6">
         <input type="hidden" name="items" value={itemsJson} />
-        <input type="hidden" name="method" value={method} />
+        <input type="hidden" name="method" value={method ?? ""} />
         <input type="hidden" name="discountCode" value={delivery.discountCode} />
 
         <div className="flex flex-col gap-1.5">
@@ -211,8 +203,10 @@ export function CheckoutForm({
           <p className="border border-burgundy/30 bg-burgundy/5 p-4 text-sm text-burgundy">{state.message}</p>
         )}
 
-        <Button type="submit" size="lg" disabled={pending} className="w-full bg-green-700 text-white hover:bg-green-800">
-          {pending
+        <Button type="submit" size="lg" disabled={pending || !method} className="w-full bg-green-700 text-white hover:bg-green-800">
+          {!method
+            ? "SELECT A PAYMENT METHOD"
+            : pending
             ? isManual
               ? "PLACING ORDER…"
               : "REDIRECTING TO PAYMENT…"

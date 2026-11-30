@@ -13,7 +13,6 @@ export default async function CheckoutPage() {
   const manualMethods = {
     tng_qr: site.paymentTngQrImage,
     duitnow_qr: site.paymentDuitnowQrImage,
-    maybank_qr: site.paymentMaybankQrImage,
     bank_transfer: site.paymentBankDetails,
   };
   const billplzEnabled = isBillplzConfigured();

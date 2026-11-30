@@ -28,7 +28,6 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
   const manualMethods = {
     tng_qr: site.paymentTngQrImage,
     duitnow_qr: site.paymentDuitnowQrImage,
-    maybank_qr: site.paymentMaybankQrImage,
     bank_transfer: site.paymentBankDetails,
   };
   const manualMethod = (Object.keys(manualMethods) as (keyof typeof manualMethods)[]).find((m) => m === order.paymentProvider);

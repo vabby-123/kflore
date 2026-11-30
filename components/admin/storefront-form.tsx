@@ -87,10 +87,9 @@ export function StorefrontForm({
         title="Payment methods"
         description="Checkout always offers WhatsApp ordering. Upload a QR code or fill in bank details to also offer that method at checkout — leave blank and checkout will tell the customer we'll WhatsApp them the details after they place the order. These are manual methods: the customer pays on their own device, then you confirm the payment arrived from Admin → Payments."
       >
-        <div className="grid gap-6 sm:grid-cols-3">
+        <div className="grid gap-6 sm:grid-cols-2">
           <ImageField name="paymentTngQrImage" label="Touch 'n Go eWallet QR" initial={initial.paymentTngQrImage} hint="Export your static TNG QR code as an image." />
           <ImageField name="paymentDuitnowQrImage" label="DuitNow QR" initial={initial.paymentDuitnowQrImage} />
-          <ImageField name="paymentMaybankQrImage" label="Maybank QRPay" initial={initial.paymentMaybankQrImage} />
         </div>
         <Field label="Bank transfer details" htmlFor="paymentBankDetails" hint="Shown as-is at checkout, e.g. bank name, account number, account holder name." error={err("paymentBankDetails")}>
           <Textarea
@@ -99,7 +98,7 @@ export function StorefrontForm({
             rows={3}
             maxLength={600}
             defaultValue={initial.paymentBankDetails ?? ""}
-            placeholder={"Maybank\n1234 5678 9012\nKFLORÉ Sdn Bhd"}
+            placeholder={"Bank name\nAccount name\nAccount number"}
           />
         </Field>
       </Panel>

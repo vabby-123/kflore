@@ -16,7 +16,8 @@ export function PaymentMethodList({
   manualMethods,
 }: {
   methods: PaymentMethod[];
-  selected: PaymentMethod;
+  /** Undefined until the customer picks one. */
+  selected?: PaymentMethod;
   onSelect: (method: PaymentMethod) => void;
   amount: number;
   manualMethods: ManualMethods;

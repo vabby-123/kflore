@@ -23,7 +23,7 @@ export function availableTimeSlots(date: string): readonly string[] {
   return date && date === shopToday() ? DELIVERY_TIME_SLOTS.filter((s) => !s.startsWith("Morning")) : DELIVERY_TIME_SLOTS;
 }
 
-export const PAYMENT_METHODS = ["billplz", "tng_qr", "duitnow_qr", "maybank_qr", "bank_transfer"] as const;
+export const PAYMENT_METHODS = ["billplz", "tng_qr", "duitnow_qr", "bank_transfer"] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
 export const checkoutSchema = z.object({
@@ -40,7 +40,7 @@ export const checkoutSchema = z.object({
   recipientPhone: z.string().trim().max(30).optional().or(z.literal("")),
   anonymous: z.boolean().optional(),
   discountCode: z.string().trim().max(40).optional().or(z.literal("")),
-  method: z.enum(PAYMENT_METHODS),
+  method: z.enum(PAYMENT_METHODS, { message: "Please select a payment method" }),
   items: z.array(checkoutItemSchema).min(1, "Your cart is empty"),
 }).refine((d) => d.method !== "billplz" || z.string().email().safeParse(d.email).success, {
   message: "A valid email is required for card/FPX payment (your receipt is sent here).",

@@ -6,7 +6,6 @@ const BADGES: Record<PaymentMethod, { top: string; bottom: string; className: st
   billplz: { top: "FPX", bottom: "CARD", className: "bg-slate-800 text-white" },
   duitnow_qr: { top: "DuitNow", bottom: "QR", className: "bg-pink-600 text-white" },
   tng_qr: { top: "Touch ’n Go", bottom: "eWALLET", className: "bg-blue-700 text-yellow-300" },
-  maybank_qr: { top: "Maybank", bottom: "QRPAY", className: "bg-yellow-400 text-black" },
   bank_transfer: { top: "BANK", bottom: "TRANSFER", className: "border border-soft-black/20 bg-white text-soft-black" },
 };
 

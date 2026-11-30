@@ -199,8 +199,8 @@ export function CartDrawer({ whatsappNumber }: { whatsappNumber: string }) {
                 </Button>
               )}
               <div className="flex flex-wrap items-center justify-center gap-1.5">
-                <span className="sr-only">We accept DuitNow QR, TNG eWallet, Maybank QRPay and bank transfer</span>
-                {(["duitnow_qr", "tng_qr", "maybank_qr", "bank_transfer"] as const).map((m) => (
+                <span className="sr-only">We accept DuitNow QR, TNG eWallet and bank transfer</span>
+                {(["duitnow_qr", "tng_qr", "bank_transfer"] as const).map((m) => (
                   <PaymentBadge key={m} method={m} className="h-8 w-[4.25rem]" />
                 ))}
               </div>
