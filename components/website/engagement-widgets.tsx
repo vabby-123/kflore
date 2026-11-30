@@ -6,7 +6,7 @@ import { Gift, X } from "lucide-react";
 import { WhatsAppIcon } from "@/components/shared/social-icons";
 import { claimWelcomeOffer, joinRewards, lookupPoints, type RewardsState } from "@/lib/actions/rewards";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
-import { JOIN_BONUS_POINTS, REWARD_TIERS, WAYS_TO_EARN, WELCOME_CODE, WELCOME_MIN_SPEND, WELCOME_PERCENT } from "@/lib/rewards";
+import { JOIN_BONUS_POINTS, OPEN_WELCOME_EVENT, REWARD_TIERS, WAYS_TO_EARN, WELCOME_CODE, WELCOME_MIN_SPEND, WELCOME_PERCENT } from "@/lib/rewards";
 import { cn } from "@/lib/utils";
 
 const idle: RewardsState = { success: false, message: "" };
@@ -350,6 +350,16 @@ export function EngagementWidgets({ whatsappNumber }: { whatsappNumber: string }
     const t = window.setTimeout(() => setPromoOpen(true), 6000);
     return () => window.clearTimeout(t);
   }, [pathname]);
+
+  React.useEffect(() => {
+    const open = () => {
+      setChatOpen(false);
+      setRewardsOpen(false);
+      setPromoOpen(true);
+    };
+    window.addEventListener(OPEN_WELCOME_EVENT, open);
+    return () => window.removeEventListener(OPEN_WELCOME_EVENT, open);
+  }, []);
 
   const closePromo = React.useCallback(() => {
     setPromoOpen(false);

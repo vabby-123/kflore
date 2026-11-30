@@ -1,13 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
 import { buttonVariants } from "@/components/ui/button";
-import { buildProductOrderMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
-import { cn, formatPriceMYR } from "@/lib/utils";
+import { formatPriceMYR } from "@/lib/utils";
 import type { getActiveSignaturePick } from "@/lib/db/queries";
 
 type Signature = NonNullable<Awaited<ReturnType<typeof getActiveSignaturePick>>>;
 
-export function SignaturePick({ data, whatsappNumber }: { data: Signature; whatsappNumber: string }) {
+export function SignaturePick({ data }: { data: Signature }) {
   const { pick, product, images } = data;
   const title = pick.title || product?.name;
   if (!title) return null;
@@ -24,11 +23,6 @@ export function SignaturePick({ data, whatsappNumber }: { data: Signature; whats
   ].filter((d): d is { label: string; value: string } => Boolean(d.value));
 
   const href = product ? `/product/${product.slug}` : "/shop";
-  const whatsappHref = buildWhatsAppUrl(
-    whatsappNumber,
-    buildProductOrderMessage({ productName: title, quantity: 1, price: product ? formatPriceMYR(product.price) : null })
-  );
-
   return (
     <section aria-labelledby="signature-heading" className="section-lg bg-burgundy/[0.045]">
       <div className="container-kflore">
@@ -82,14 +76,6 @@ export function SignaturePick({ data, whatsappNumber }: { data: Signature; whats
               <Link href={href} className={buttonVariants({ size: "lg" })}>
                 {pick.ctaText}
               </Link>
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(buttonVariants({ variant: "secondary", size: "lg" }))}
-              >
-                Order via WhatsApp
-              </a>
             </div>
           </div>
         </div>

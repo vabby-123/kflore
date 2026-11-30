@@ -53,7 +53,7 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null,
-    signature: signature ? <SignaturePick key="signature" data={signature} whatsappNumber={whatsappNumber} /> : null,
+    signature: signature ? <SignaturePick key="signature" data={signature} /> : null,
     collections: <CollectionMosaic key="collections" collections={mosaic} />,
     about: (
       <AboutTeaser

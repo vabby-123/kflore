@@ -13,7 +13,6 @@ const DEFAULT_SIZES = "(min-width: 1280px) 22vw, (min-width: 768px) 33vw, 50vw";
  */
 export function ProductCard({
   product,
-  whatsappNumber,
   className,
   sizes = DEFAULT_SIZES,
   priority = false,
@@ -82,8 +81,6 @@ export function ProductCard({
           priceFrom={product.priceFrom}
           compareAtPrice={product.compareAtPrice}
           sizeOptions={product.sizeOptions ?? []}
-          whatsappNumber={whatsappNumber}
-          soldOut={soldOut}
         />
       </div>
     </article>

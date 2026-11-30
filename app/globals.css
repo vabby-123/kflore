@@ -297,22 +297,22 @@ body:has([data-announcement]) .hero-pull {
   transform: scaleX(1);
 }
 
-/* Collection tile CTA: always visible on touch/small screens, revealed on hover for desktop pointers. */
-.tile-cta {
-  opacity: 1;
-  transform: none;
-  transition: opacity 0.5s var(--ease-luxe), transform 0.5s var(--ease-luxe);
+/* Collection tile button: on hover the burgundy fill slides away, and slides back when the cursor leaves. */
+.wipe-btn {
+  border: 1px solid var(--color-burgundy);
+  color: var(--color-ivory);
+  background-color: var(--color-ivory);
+  background-image: linear-gradient(var(--color-burgundy), var(--color-burgundy));
+  background-repeat: no-repeat;
+  background-position: right;
+  background-size: 100% 100%;
+  transition: background-size 0.45s var(--ease-luxe), color 0.45s ease;
 }
-@media (hover: hover) and (min-width: 1024px) {
-  .tile-cta {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  .group:hover .tile-cta,
-  .group:focus-visible .tile-cta {
-    opacity: 1;
-    transform: none;
-  }
+.wipe-btn:hover,
+.group:focus-visible .wipe-btn {
+  color: var(--color-burgundy);
+  background-position: left;
+  background-size: 0 100%;
 }
 
 /* ------------------------------------------------------------------ */

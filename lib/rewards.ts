@@ -42,3 +42,6 @@ export function evaluateDiscount(rawCode: string, subtotal: number): DiscountRes
   const amount = Math.round(subtotal * WELCOME_PERCENT) / 100;
   return { valid: true, amount, code, message: `${WELCOME_PERCENT}% off applied.` };
 }
+
+/** Browser event that opens the welcome gift popup (fired by the top bar's sign-up link). */
+export const OPEN_WELCOME_EVENT = "kflore:open-welcome";

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { Price } from "./price";
-import { buildProductOrderMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { cn, formatPriceMYR } from "@/lib/utils";
 
 export interface SizeOption {
@@ -11,9 +10,8 @@ export interface SizeOption {
 }
 
 /**
- * The price / size picker / WhatsApp link block of a product card. Picking a size shows that
- * size's price and puts the size + price into the WhatsApp order message; click it again to clear.
- * Everything else in the card stays a server component.
+ * The price and size picker of a product card. Picking a size shows that size's price; click it again
+ * to clear. Everything else in the card stays a server component.
  */
 export function ProductCardOptions({
   productName,
@@ -21,32 +19,18 @@ export function ProductCardOptions({
   priceFrom,
   compareAtPrice,
   sizeOptions,
-  whatsappNumber,
-  soldOut,
 }: {
   productName: string;
   price: string;
   priceFrom?: string | null;
   compareAtPrice?: string | null;
   sizeOptions: SizeOption[];
-  whatsappNumber: string;
-  soldOut: boolean;
 }) {
   const [selected, setSelected] = React.useState<string | null>(null);
   const chosen = sizeOptions.find((s) => s.name === selected) ?? null;
 
   const shownPrice = chosen ? chosen.price : (priceFrom ?? price);
   const showFrom = !chosen && Boolean(priceFrom);
-
-  const href = buildWhatsAppUrl(
-    whatsappNumber,
-    buildProductOrderMessage({
-      productName,
-      variant: chosen?.name ?? null,
-      quantity: 1,
-      price: formatPriceMYR(chosen ? chosen.price : price),
-    })
-  );
 
   return (
     <>
@@ -81,17 +65,6 @@ export function ProductCardOptions({
         <p className="min-h-4 text-[11px] text-taupe" aria-live="polite">
           {chosen ? `Size ${chosen.name}: ${formatPriceMYR(chosen.price)}` : "Select a size to see its price"}
         </p>
-      )}
-
-      {!soldOut && (
-        <a
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="focus-ring mt-1 w-fit text-[11px] font-medium uppercase tracking-[0.16em] text-burgundy underline-offset-4 hover:underline"
-        >
-          Order via WhatsApp
-        </a>
       )}
     </>
   );
