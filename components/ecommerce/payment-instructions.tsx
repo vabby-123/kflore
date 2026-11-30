@@ -44,9 +44,13 @@ export function PaymentInstructions({
           <p className="text-sm text-soft-black">
             Scan to pay {formatPriceMYR(amount)} with {label}
           </p>
-          <div className="relative aspect-square w-48 self-center overflow-hidden bg-white">
-            <Image src={saved} alt={`${label} QR code`} fill sizes="192px" className="object-contain" />
+          <div className="relative aspect-square w-64 max-w-full self-center overflow-hidden bg-white">
+            <Image src={saved} alt={`${label} QR code`} fill sizes="256px" className="object-contain" />
           </div>
+          {/* Someone paying on this same phone can't scan its screen, so they save the image and open it in their app. */}
+          <a href={saved} download className="focus-ring self-center text-xs font-medium text-burgundy underline underline-offset-4">
+            Save QR image
+          </a>
         </>
       )}
       <p className="text-xs text-taupe">Keep your payment receipt and send it to us on WhatsApp so we can confirm your order.</p>
