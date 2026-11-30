@@ -29,7 +29,7 @@ export default async function AboutPage() {
           />
         </div>
         <div className="flex flex-col gap-6">
-          <SectionHeading eyebrow="ABOUT KFLORÉ" title="Where flowers become timeless expressions." align="left" />
+          <SectionHeading eyebrow="ABOUT KFLORÉ" title="The Fairytale of K FLORÉ" align="left" />
           {about.familyFlorist && (
             <p className="text-sm leading-relaxed text-taupe md:text-base">
               KFLORÉ is a family-run florist, built on a shared passion for creating beautiful floral arrangements.
@@ -41,6 +41,7 @@ export default async function AboutPage() {
             </p>
           ) : null}
           {about.story && <p className="whitespace-pre-line text-sm leading-relaxed text-soft-black md:text-base">{about.story}</p>}
+          <p className="font-serif-display text-xl italic text-burgundy">K FLORÉ — Every Petal Tells a Story</p>
           {about.founderName && <p className="text-sm text-taupe">— {about.founderName}, Founder</p>}
         </div>
       </section>
