@@ -16,12 +16,14 @@ export function ProductCard({
   className,
   sizes = DEFAULT_SIZES,
   priority = false,
+  showSizeHint,
 }: {
   product: ProductCardDTO;
   whatsappNumber: string;
   className?: string;
   sizes?: string;
   priority?: boolean;
+  showSizeHint?: boolean;
 }) {
   const [primary, secondary] = product.images;
   const soldOut = product.stockStatus === "OUT_OF_STOCK";
@@ -81,6 +83,7 @@ export function ProductCard({
           priceFrom={product.priceFrom}
           compareAtPrice={product.compareAtPrice}
           sizeOptions={product.sizeOptions ?? []}
+          showSizeHint={showSizeHint}
         />
       </div>
     </article>
