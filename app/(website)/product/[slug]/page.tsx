@@ -88,6 +88,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <ProductDetails
             description={product.description}
             delivery={delivery}
+            flowerType={product.flowerType}
+            sizes={product.variants.map((v) => v.name)}
             attributes={[
               { label: "Flower Type", value: product.flowerType },
               { label: "Colour", value: product.colour },

@@ -6,6 +6,7 @@ import { Flower2, Minus, Plus, ShieldCheck, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WhatsAppButton } from "@/components/shared/whatsapp-button";
 import { Price } from "@/components/ecommerce/price";
+import { CardMessageField } from "@/components/ecommerce/card-message-field";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/lib/cart/cart-context";
 import { buildProductOrderMessage, formatDeliveryDate } from "@/lib/whatsapp";
@@ -25,8 +26,6 @@ const SIZE_NOTES: Record<string, string> = {
   R: "Our classic size",
   M: "Fuller",
 };
-
-const MESSAGE_LIMIT = 300;
 
 const fieldClass = "focus-ring w-full border border-taupe/40 bg-white px-3 text-sm text-soft-black";
 
@@ -228,18 +227,7 @@ export function ProductOrderPanel({
 
           <div className="flex flex-col gap-3">
             <StepTitle>Message card (optional)</StepTitle>
-            <textarea
-              value={delivery.cardMessage}
-              onChange={(e) => setDelivery({ cardMessage: e.target.value })}
-              rows={3}
-              maxLength={MESSAGE_LIMIT}
-              placeholder="Write the words you'd like on the card…"
-              aria-label="Message card"
-              className={cn(fieldClass, "py-2")}
-            />
-            <span className="text-right text-[11px] text-taupe">
-              {delivery.cardMessage.length}/{MESSAGE_LIMIT}
-            </span>
+            <CardMessageField value={delivery.cardMessage} onChange={(cardMessage) => setDelivery({ cardMessage })} />
           </div>
 
           <div className="flex items-center justify-between gap-4 border-y border-taupe/20 py-4">

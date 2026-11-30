@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { CopyButton } from "@/components/ecommerce/copy-button";
 import { METHOD_LABELS, type ManualMethods } from "@/lib/payments";
 import { formatPriceMYR } from "@/lib/utils";
 import type { PaymentMethod } from "@/lib/validations/checkout";
@@ -18,6 +19,8 @@ export function PaymentInstructions({
 }) {
   const saved = manualMethods[method];
   const label = METHOD_LABELS[method];
+  // The first long run of digits in the saved bank details is the account number.
+  const accountNumber = method === "bank_transfer" ? saved?.match(/\d[\d -]{6,}\d/)?.[0].replace(/\D/g, "") : undefined;
 
   if (!saved) {
     return (
@@ -38,6 +41,10 @@ export function PaymentInstructions({
         <>
           <p className="text-sm text-soft-black">Transfer {formatPriceMYR(amount)} to:</p>
           <p className="whitespace-pre-line border border-dashed border-taupe/40 bg-white p-3 text-sm text-soft-black">{saved}</p>
+          <div className="flex flex-wrap gap-2">
+            {accountNumber && <CopyButton text={accountNumber} label="Copy account number" />}
+            <CopyButton text={Number(amount).toFixed(2)} label="Copy amount" />
+          </div>
         </>
       ) : (
         <>
