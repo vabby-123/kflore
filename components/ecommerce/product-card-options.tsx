@@ -19,15 +19,12 @@ export function ProductCardOptions({
   priceFrom,
   compareAtPrice,
   sizeOptions,
-  showSizeHint = true,
 }: {
   productName: string;
   price: string;
   priceFrom?: string | null;
   compareAtPrice?: string | null;
   sizeOptions: SizeOption[];
-  /** Whether to prompt "Select a size to see its price" before a size is picked. */
-  showSizeHint?: boolean;
 }) {
   const [selected, setSelected] = React.useState<string | null>(null);
   const chosen = sizeOptions.find((s) => s.name === selected) ?? null;
@@ -66,7 +63,7 @@ export function ProductCardOptions({
       )}
       {sizeOptions.length > 0 && (
         <p className="min-h-4 text-[11px] text-taupe" aria-live="polite">
-          {chosen ? `Size ${chosen.name}: ${formatPriceMYR(chosen.price)}` : showSizeHint && "Select a size to see its price"}
+          {chosen ? `Size ${chosen.name}: ${formatPriceMYR(chosen.price)}` : null}
         </p>
       )}
     </>

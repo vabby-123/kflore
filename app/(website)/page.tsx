@@ -38,7 +38,7 @@ export default async function HomePage() {
       id: p.id,
       label: p.label,
       cards: p.products.map((product) => (
-        <ProductCard key={product.id} product={product} whatsappNumber={whatsappNumber} sizes="(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 72vw" showSizeHint={false} />
+        <ProductCard key={product.id} product={product} whatsappNumber={whatsappNumber} sizes="(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 72vw" />
       )),
     }));
 
