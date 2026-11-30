@@ -37,10 +37,9 @@ function localDate(offsetDays = 0) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function StepTitle({ n, children }: { n: number; children: React.ReactNode }) {
+function StepTitle({ children }: { children: React.ReactNode }) {
   return (
-    <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-label text-soft-black">
-      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-burgundy text-[10px] text-ivory">{n}</span>
+    <span className="text-xs font-medium uppercase tracking-label text-soft-black">
       {children}
     </span>
   );
@@ -136,7 +135,7 @@ export function ProductOrderPanel({
 
       {sortedVariants.length > 0 && (
         <div className="flex flex-col gap-3">
-          <StepTitle n={1}>Choose your size</StepTitle>
+          <StepTitle>Choose your size</StepTitle>
           <div role="radiogroup" aria-label="Size" className="grid grid-cols-2 gap-2">
             {sortedVariants.map((v) => {
               const active = variant === v.name;
@@ -167,7 +166,7 @@ export function ProductOrderPanel({
       {!outOfStock && (
         <>
           <div className="flex flex-col gap-3">
-            <StepTitle n={2}>Delivery date &amp; time</StepTitle>
+            <StepTitle>Delivery date &amp; time</StepTitle>
             <div className="flex flex-wrap gap-2">
               {[
                 { label: "Today", value: today },
@@ -228,7 +227,7 @@ export function ProductOrderPanel({
           </div>
 
           <div className="flex flex-col gap-3">
-            <StepTitle n={3}>Message card (optional)</StepTitle>
+            <StepTitle>Message card (optional)</StepTitle>
             <textarea
               value={delivery.cardMessage}
               onChange={(e) => setDelivery({ cardMessage: e.target.value })}
