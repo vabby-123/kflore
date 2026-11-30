@@ -29,7 +29,7 @@ export default async function AboutPage() {
           />
         </div>
         <div className="flex flex-col gap-6">
-          <SectionHeading eyebrow="ABOUT KFLORÉ" title="The Fairytale of K FLORÉ" align="left" />
+          <SectionHeading title="The KFlore" align="left" />
           {about.familyFlorist && (
             <p className="text-sm leading-relaxed text-taupe md:text-base">
               KFLORÉ is a family-run florist, built on a shared passion for creating beautiful floral arrangements.
