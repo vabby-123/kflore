@@ -1,12 +1,15 @@
 import { LogOut } from "lucide-react";
 import { signOut } from "@/auth";
 
-export function AdminHeader({ name, role }: { name: string; role: string }) {
+export function AdminHeader({ name, role, mobileNav }: { name: string; role: string; mobileNav?: React.ReactNode }) {
   return (
-    <header className="flex h-16 items-center justify-between border-b border-taupe/15 bg-white px-6">
-      <div className="flex flex-col leading-tight">
-        <span className="text-sm font-medium text-soft-black">{name}</span>
-        <span className="text-[10px] uppercase tracking-label text-taupe">{role}</span>
+    <header className="flex h-16 items-center justify-between gap-3 border-b border-taupe/15 bg-white px-4 sm:px-6">
+      <div className="flex items-center gap-3">
+        {mobileNav}
+        <div className="flex flex-col leading-tight">
+          <span className="text-sm font-medium text-soft-black">{name}</span>
+          <span className="text-[10px] uppercase tracking-label text-taupe">{role}</span>
+        </div>
       </div>
       <form
         action={async () => {

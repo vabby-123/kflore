@@ -1,82 +1,141 @@
 import Link from "next/link";
-import { desc } from "drizzle-orm";
+import { count, desc, sum } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { orders } from "@/lib/db/schema";
 import { DataTable } from "@/components/admin/data-table";
 import { Badge } from "@/components/ui/badge";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { MarkPaidButton } from "@/components/admin/mark-paid-button";
+import { OrderFiltersBar } from "@/components/admin/order-filters";
 import { formatPriceMYR } from "@/lib/utils";
 import { isBillplzConfigured } from "@/lib/billplz";
+import { ORDER_METHOD_LABELS, PAYMENT_BADGE, orderRef, orderWhere, parseOrderFilters } from "@/lib/admin/orders";
+import { formatDateTimeMYT, formatDeliveryDay } from "@/lib/admin/time";
 
 export const dynamic = "force-dynamic";
 
-const PAYMENT_BADGE: Record<string, "gold" | "burgundy" | "muted" | "rose"> = {
-  PAID: "gold",
-  PENDING: "muted",
-  FAILED: "burgundy",
-  CANCELLED: "burgundy",
-};
+const PAGE_SIZE = 50;
 
-const METHOD_LABELS: Record<string, string> = {
-  billplz: "Card / FPX",
-  tng_qr: "TNG QR",
-  duitnow_qr: "DuitNow QR",
-  maybank_qr: "Maybank QRPay",
-  bank_transfer: "Bank Transfer",
-};
+export default async function AdminPaymentsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const filters = parseOrderFilters(params);
+  const where = orderWhere(filters);
+  const page = Math.max(1, Number(Array.isArray(params.page) ? params.page[0] : params.page) || 1);
 
-export default async function AdminPaymentsPage() {
-  const rows = await db.select().from(orders).orderBy(desc(orders.createdAt)).limit(200);
+  const [rows, [totals]] = await Promise.all([
+    db
+      .select()
+      .from(orders)
+      .where(where)
+      .orderBy(desc(orders.createdAt))
+      .limit(PAGE_SIZE)
+      .offset((page - 1) * PAGE_SIZE),
+    db.select({ n: count(), total: sum(orders.subtotal) }).from(orders).where(where),
+  ]);
+
+  const query = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) if (v) query.set(k, v);
+  const pageHref = (p: number) => {
+    const q = new URLSearchParams(query);
+    if (p > 1) q.set("page", String(p));
+    const s = q.toString();
+    return `/admin/payments${s ? `?${s}` : ""}`;
+  };
+  const pages = Math.max(1, Math.ceil((totals?.n ?? 0) / PAGE_SIZE));
+  const isFiltered = query.toString().length > 0;
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif-display text-2xl text-soft-black">Payments</h1>
-      <p className="max-w-2xl text-sm text-taupe">
-        Card/FPX orders are confirmed automatically by Billplz&rsquo;s webhook. QR and bank-transfer orders are manual —
-        check your own banking/ewallet app, then use &ldquo;Mark as Paid&rdquo; once the payment has arrived.
-      </p>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-serif-display text-2xl text-soft-black">Orders &amp; Payments</h1>
+        <p className="max-w-3xl text-sm text-taupe">
+          Every order placed on the website. Card/FPX orders are confirmed automatically by Billplz. For QR and bank-transfer
+          orders, check your banking or eWallet app, then press &ldquo;Mark as Paid&rdquo; once the money has arrived.
+        </p>
+      </div>
 
       {!isBillplzConfigured() && (
         <p className="border border-gold/40 bg-gold/10 p-4 text-sm text-soft-black">
-          Card/FPX payment isn&rsquo;t configured — set <code>BILLPLZ_API_KEY</code> and <code>BILLPLZ_COLLECTION_ID</code> to
-          enable it. QR and bank-transfer methods are configured separately under Storefront → Payment methods.
+          Card/FPX payment isn&rsquo;t switched on. Customers pay by DuitNow QR, TNG QR or bank transfer. Set the QR images and
+          bank details under{" "}
+          <Link href="/admin/storefront" className="underline underline-offset-4">
+            Storefront → Payment methods
+          </Link>
+          .
         </p>
       )}
 
+      <OrderFiltersBar filters={filters} exportHref={`/api/admin/orders/export${query.toString() ? `?${query}` : ""}`} />
+
+      <p className="text-sm text-taupe">
+        {totals?.n ?? 0} order{totals?.n === 1 ? "" : "s"}
+        {isFiltered ? " match" : " in total"} · worth {formatPriceMYR(Number(totals?.total ?? 0))}
+      </p>
+
       <DataTable
         rows={rows}
-        emptyMessage="No online orders yet — they'll appear here once a customer pays via the website."
+        emptyMessage={isFiltered ? "No orders match these filters." : "No online orders yet. They'll appear here once a customer checks out on the website."}
         columns={[
           {
             header: "Order",
             render: (o) => (
-              <Link href={`/admin/payments/${o.id}`} className="focus-ring font-medium hover:text-burgundy">
-                {o.id.slice(0, 8).toUpperCase()}
+              <Link href={`/admin/payments/${o.id}`} className="focus-ring flex flex-col hover:text-burgundy">
+                <span className="font-medium">#{orderRef(o.id)}</span>
+                <span className="text-xs text-taupe">{formatDateTimeMYT(o.createdAt)}</span>
               </Link>
             ),
           },
           {
             header: "Customer",
             render: (o) => (
-              <div className="flex flex-col">
+              <Link href={`/admin/payments/${o.id}`} className="focus-ring flex flex-col hover:text-burgundy">
                 <span className="font-medium text-soft-black">{o.customerName}</span>
                 <span className="text-xs text-taupe">{o.phone || o.email}</span>
+              </Link>
+            ),
+          },
+          {
+            header: "Delivery",
+            render: (o) => (
+              <div className="flex flex-col">
+                <span>{o.deliveryDate ? formatDeliveryDay(o.deliveryDate, { weekday: true }) : "—"}</span>
+                <span className="text-xs text-taupe">{o.deliveryTimeSlot || o.deliveryArea || ""}</span>
               </div>
             ),
           },
-          { header: "Method", render: (o) => METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider ?? "—" },
-          { header: "Amount", render: (o) => formatPriceMYR(o.subtotal) },
+          { header: "Method", render: (o) => ORDER_METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider ?? "—" },
+          { header: "Amount", render: (o) => <span className="font-medium">{formatPriceMYR(o.subtotal)}</span> },
           { header: "Payment", render: (o) => <Badge variant={PAYMENT_BADGE[o.paymentStatus] ?? "muted"}>{o.paymentStatus}</Badge> },
-          { header: "Fulfillment", render: (o) => <OrderStatusSelect id={o.id} status={o.status} /> },
-          { header: "Date", render: (o) => new Date(o.createdAt).toLocaleDateString() },
+          { header: "Fulfillment", render: (o) => <OrderStatusSelect key={`${o.id}-${o.status}`} id={o.id} status={o.status} /> },
           {
-            header: "",
+            header: "Action",
             className: "text-right",
             render: (o) => (o.paymentProvider !== "billplz" && o.paymentStatus === "PENDING" ? <MarkPaidButton id={o.id} /> : null),
           },
         ]}
       />
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          {page > 1 ? (
+            <Link href={pageHref(page - 1)} className="focus-ring text-burgundy underline underline-offset-4">
+              ← Newer
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="text-taupe">
+            Page {page} of {pages}
+          </span>
+          {page < pages ? (
+            <Link href={pageHref(page + 1)} className="focus-ring text-burgundy underline underline-offset-4">
+              Older →
+            </Link>
+          ) : (
+            <span />
+          )}
+        </div>
+      )}
     </div>
   );
 }

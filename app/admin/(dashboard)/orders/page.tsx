@@ -5,6 +5,7 @@ import { DataTable } from "@/components/admin/data-table";
 import { EnquiryStatusSelect } from "@/components/admin/enquiry-status-select";
 import { Badge } from "@/components/ui/badge";
 import { formatPriceMYR } from "@/lib/utils";
+import { formatDateTimeMYT } from "@/lib/admin/time";
 
 export const dynamic = "force-dynamic";
 
@@ -19,10 +20,10 @@ export default async function AdminOrdersPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-serif-display text-2xl text-soft-black">Orders / Enquiries</h1>
+      <h1 className="font-serif-display text-2xl text-soft-black">Enquiries</h1>
       <p className="max-w-2xl text-sm text-taupe">
-        Since KFLORÉ orders are confirmed via WhatsApp, this list tracks every enquiry submitted through the contact
-        form so nothing falls through the cracks. Update status as you follow up.
+        Messages sent through the website&rsquo;s contact form. Website orders are under Orders &amp; Payments. Update the status as you
+        follow up so nothing falls through the cracks.
       </p>
 
       <DataTable
@@ -42,7 +43,8 @@ export default async function AdminOrdersPage() {
           { header: "Product", render: (e) => e.interestedProduct || "—" },
           { header: "Delivery Area", render: (e) => e.deliveryArea || "—" },
           { header: "Value", render: (e) => (e.estimatedValue ? formatPriceMYR(e.estimatedValue) : "—") },
-          { header: "Date", render: (e) => new Date(e.createdAt).toLocaleDateString() },
+          { header: "Date", render: (e) => formatDateTimeMYT(e.createdAt) },
+          { header: "Message", render: (e) => <span className="line-clamp-2 max-w-xs text-xs text-taupe">{e.message || "—"}</span> },
           { header: "Status", render: (e) => <EnquiryStatusSelect id={e.id} status={e.status} /> },
         ]}
       />

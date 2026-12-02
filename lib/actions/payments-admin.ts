@@ -17,6 +17,8 @@ export async function updateOrderFulfillmentStatus(id: string, status: OrderStat
   await logAudit("update-status", "order", id, status);
   revalidatePath("/admin/payments");
   revalidatePath(`/admin/payments/${id}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/deliveries");
 }
 
 /**
@@ -35,4 +37,6 @@ export async function markOrderPaidManually(id: string) {
   await logAudit("mark-paid", "order", id);
   revalidatePath("/admin/payments");
   revalidatePath(`/admin/payments/${id}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/deliveries");
 }
