@@ -50,6 +50,13 @@
       "when": 1796290836854,
       "tag": "0006_quick_falcon",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796291858069,
+      "tag": "0007_order_pickup_and_receipts",
+      "breakpoints": true
     }
   ]
 }

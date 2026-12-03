@@ -11,10 +11,13 @@ import { CopyButton } from "@/components/ecommerce/copy-button";
 import { formatPriceMYR } from "@/lib/utils";
 import { ORDER_METHOD_LABELS, PAYMENT_BADGE, customerWhatsAppUrl, orderRef } from "@/lib/admin/orders";
 import { formatDateTimeMYT, formatDeliveryDay } from "@/lib/admin/time";
+import { SITE_URL } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 
 const ACTION_LABELS: Record<string, string> = {
+  "receipt-uploaded": "Customer uploaded a payment receipt",
+  create: "Order placed",
   "update-status": "Fulfillment status changed to",
   "mark-paid": "Marked as paid",
 };
@@ -57,6 +60,21 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
 
   const canMarkPaid = order.paymentStatus === "PENDING";
   const waUrl = customerWhatsAppUrl(order.phone);
+  const pickup = order.fulfillment === "pickup";
+  // Ready-to-send WhatsApp message with the order details, for staff to send in one tap.
+  const waMessage = [
+    `Hi ${order.customerName.split(" ")[0]}, thank you for your KFLORÉ order #${orderRef(order.id)}.`,
+    "",
+    ...items.map((i) => `${i.quantity} x ${i.name}${i.variant ? ` (${i.variant})` : ""}`),
+    `Total: ${formatPriceMYR(order.subtotal)}`,
+    order.paymentStatus === "PAID" ? "Payment: received, thank you!" : `Payment: awaiting ${ORDER_METHOD_LABELS[order.paymentProvider ?? ""] ?? "payment"}`,
+    pickup
+      ? `Self pickup${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}. Your pickup code is ${order.pickupCode}.`
+      : `Delivery${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}.`,
+    "",
+    `Your order page: ${SITE_URL}/checkout/confirmation/${order.id}`,
+  ].join("\n");
+  const waConfirmUrl = waUrl ? `${waUrl}?text=${encodeURIComponent(waMessage)}` : null;
   const itemsTotal = items.reduce((s, i) => s + parseFloat(i.price) * i.quantity, 0);
   const discount = parseFloat(order.discountAmount ?? "0");
   const deliveryFee = Math.round((parseFloat(order.subtotal) - itemsTotal + discount) * 100) / 100;
@@ -86,9 +104,14 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
       )}
 
       <div className="flex flex-wrap gap-2">
+        {waConfirmUrl && (
+          <a href={waConfirmUrl} target="_blank" rel="noopener noreferrer" className="focus-ring flex items-center gap-1.5 bg-[#25D366] px-3 py-2 text-xs uppercase tracking-label text-white hover:bg-[#1ebe5b]">
+            <MessageCircle className="h-4 w-4" /> Send order details on WhatsApp
+          </a>
+        )}
         {waUrl && (
           <a href={waUrl} target="_blank" rel="noopener noreferrer" className="focus-ring flex items-center gap-1.5 bg-[#25D366] px-3 py-2 text-xs uppercase tracking-label text-white hover:bg-[#1ebe5b]">
-            <MessageCircle className="h-4 w-4" /> WhatsApp customer
+            <MessageCircle className="h-4 w-4" /> WhatsApp (blank)
           </a>
         )}
         {order.phone && (
@@ -104,7 +127,41 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
         {order.deliveryAddress && <CopyButton text={order.deliveryAddress} label="Copy address" />}
       </div>
 
+      {(order.receiptFile || canMarkPaid) && (
+        <div id="receipt" className="flex flex-col gap-3 border border-taupe/15 bg-white p-6">
+          <h2 className="font-serif-display text-lg text-soft-black">Payment receipt</h2>
+          {order.receiptFile ? (
+            <>
+              <p className="text-sm text-taupe">
+                Uploaded by the customer {formatDateTimeMYT(order.receiptUploadedAt)}. Check the amount ({formatPriceMYR(order.subtotal)}) and reference #{orderRef(order.id)} against your bank or eWallet app before marking it paid.
+              </p>
+              {order.receiptFile.endsWith(".pdf") ? (
+                <a href={`/api/admin/receipts/${order.id}`} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit border border-burgundy px-3 py-2 text-xs uppercase tracking-label text-burgundy">
+                  Open receipt (PDF)
+                </a>
+              ) : (
+                <a href={`/api/admin/receipts/${order.id}`} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- private, auth-protected file; next/image would cache it publicly */}
+                  <img src={`/api/admin/receipts/${order.id}`} alt="Payment receipt uploaded by the customer" className="max-h-[480px] w-auto border border-taupe/20" />
+                </a>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-taupe">The customer hasn&rsquo;t uploaded a receipt yet. They can upload one from their order page, or send it on WhatsApp.</p>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-6 border border-taupe/15 bg-white p-6 sm:grid-cols-2">
+        {pickup && (
+          <Field label="Self pickup" wide>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="text-xs text-taupe">Pickup code</span>
+              <span className="border border-burgundy px-3 py-1 font-mono text-xl tracking-[0.3em] text-burgundy">{order.pickupCode}</span>
+              <span className="text-xs text-taupe">Check the customer&rsquo;s code matches before handing over.</span>
+            </div>
+          </Field>
+        )}
         <Field label="Customer">
           <div className="flex flex-col">
             <span className="font-medium">{order.customerName}</span>
@@ -112,11 +169,15 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
             <span>{order.email}</span>
           </div>
         </Field>
-        <Field label="Deliver to">
-          <span className="whitespace-pre-line">{order.deliveryAddress || "—"}</span>
-          {order.deliveryArea && <span className="block text-xs text-taupe">Area: {order.deliveryArea}</span>}
-        </Field>
-        <Field label="Delivery date / time">
+        {pickup ? (
+          <Field label="Collection">Customer collects from the shop</Field>
+        ) : (
+          <Field label="Deliver to">
+            <span className="whitespace-pre-line">{order.deliveryAddress || "—"}</span>
+            {order.deliveryArea && <span className="block text-xs text-taupe">Area: {order.deliveryArea}</span>}
+          </Field>
+        )}
+        <Field label={pickup ? "Pickup date / time" : "Delivery date / time"}>
           {order.deliveryDate ? formatDeliveryDay(order.deliveryDate, { weekday: true }) : "—"}
           {order.deliveryTimeSlot ? ` · ${order.deliveryTimeSlot}` : ""}
         </Field>

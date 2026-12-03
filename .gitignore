@@ -46,3 +46,6 @@ node_modules/
 dist/
 .env
 !.env.example
+
+# payment receipts customers upload (private, never served from /public)
+/storage

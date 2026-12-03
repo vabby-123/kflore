@@ -9,6 +9,8 @@ export function OrderFiltersBar({ filters, exportHref }: { filters: OrderFilters
   const tabs = [
     { label: "All", href: "/admin/payments", active: !filters.view && !filters.payment && !filters.status },
     { label: "To confirm", href: "/admin/payments?view=to-confirm", active: filters.view === "to-confirm" },
+    { label: "Receipt uploaded", href: "/admin/payments?view=receipt", active: filters.view === "receipt" },
+    { label: "Pickups", href: "/admin/payments?view=pickup", active: filters.view === "pickup" },
     { label: "New", href: "/admin/payments?status=NEW", active: filters.status === "NEW" && !filters.view },
     { label: "Paid", href: "/admin/payments?payment=PAID", active: filters.payment === "PAID" && !filters.view },
     { label: "Completed", href: "/admin/payments?status=COMPLETED", active: filters.status === "COMPLETED" && !filters.view },
@@ -36,7 +38,7 @@ export function OrderFiltersBar({ filters, exportHref }: { filters: OrderFilters
           Search
           <span className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-taupe" />
-            <input name="q" defaultValue={filters.q} placeholder="Name, phone, email, address or order #" className={`${field} w-full pl-8`} />
+            <input name="q" defaultValue={filters.q} placeholder="Name, phone, email, address, order # or pickup code" className={`${field} w-full pl-8`} />
           </span>
         </label>
         <label className="flex flex-col gap-1 text-[10px] uppercase tracking-label text-taupe">

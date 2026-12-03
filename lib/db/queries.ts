@@ -542,6 +542,12 @@ export async function getOrderForConfirmation(id: string) {
       deliveryArea: orders.deliveryArea,
       discountCode: orders.discountCode,
       discountAmount: orders.discountAmount,
+      fulfillment: orders.fulfillment,
+      pickupCode: orders.pickupCode,
+      receiptUploadedAt: orders.receiptUploadedAt,
+      email: orders.email,
+      phone: orders.phone,
+      status: orders.status,
       createdAt: orders.createdAt,
     })
     .from(orders)

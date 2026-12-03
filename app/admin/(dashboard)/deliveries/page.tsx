@@ -22,10 +22,11 @@ function OrderCard({ o, showDate }: { o: typeof orders.$inferSelect; showDate?: 
     <li className="flex flex-col gap-2 border border-taupe/15 bg-white p-4 text-sm sm:flex-row sm:items-start sm:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
         <Link href={`/admin/payments/${o.id}`} className="focus-ring font-medium text-soft-black hover:text-burgundy">
+          {o.fulfillment === "pickup" && <Badge variant="rose" className="mr-2">Pickup {o.pickupCode}</Badge>}
           {showDate && o.deliveryDate ? `${formatDeliveryDay(o.deliveryDate, { weekday: true })} · ` : ""}
           {o.deliveryTimeSlot || "Any time"} · {o.customerName} <span className="text-xs text-taupe">#{orderRef(o.id)}</span>
         </Link>
-        <span className="whitespace-pre-line text-taupe">{o.deliveryAddress || o.deliveryArea || "No address given"}</span>
+        <span className="whitespace-pre-line text-taupe">{o.fulfillment === "pickup" ? "Customer collects from the shop" : o.deliveryAddress || o.deliveryArea || "No address given"}</span>
         {o.cardMessage && <span className="italic text-soft-black">Card: &ldquo;{o.cardMessage}&rdquo;</span>}
         <span className="text-xs text-taupe">
           {o.phone}
@@ -105,7 +106,7 @@ export default async function AdminDeliveriesPage({ searchParams }: { searchPara
       <div className="flex flex-col gap-1">
         <h1 className="font-serif-display text-2xl text-soft-black">Delivery Schedule</h1>
         <p className="max-w-3xl text-sm text-taupe">
-          Orders by the delivery date the customer picked. Set each one to COMPLETED once it has been delivered.
+          Deliveries and self pickups by the date the customer picked. Set each one to COMPLETED once it has been delivered.
         </p>
       </div>
 

@@ -203,6 +203,13 @@ export const orders = pgTable("orders", {
   /** Discount code applied at checkout (e.g. WELCOME10) and the RM amount it took off. `subtotal` is the amount payable after this. */
   discountCode: text("discount_code"),
   discountAmount: numeric("discount_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+  /** "delivery" (to the address) or "pickup" (customer collects from the shop). */
+  fulfillment: text("fulfillment").notNull().default("delivery"),
+  /** 6-digit code the customer shows the staff when collecting a pickup order. */
+  pickupCode: text("pickup_code"),
+  /** Payment receipt the customer uploaded: a file name in the private receipts folder, never a public URL. */
+  receiptFile: text("receipt_file"),
+  receiptUploadedAt: timestamp("receipt_uploaded_at"),
   status: orderStatusEnum("status").notNull().default("NEW"),
   subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
   notes: text("notes"),

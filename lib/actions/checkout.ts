@@ -6,7 +6,9 @@ import { orderItems, orders, products, productVariants } from "@/lib/db/schema";
 import { checkoutSchema } from "@/lib/validations/checkout";
 import { logAudit } from "./audit";
 import { evaluateDiscount } from "@/lib/rewards";
+import { randomInt } from "node:crypto";
 import { describeDelivery, quoteDelivery } from "@/lib/delivery-zones";
+import { sendOrderPlacedEmails } from "@/lib/email/order-emails";
 
 export interface CheckoutState {
   success: boolean;
@@ -41,6 +43,7 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
     name: String(formData.get("name") || ""),
     phone: String(formData.get("phone") || ""),
     email: String(formData.get("email") || ""),
+    fulfillment: String(formData.get("fulfillment") || "delivery"),
     deliveryAddress: String(formData.get("deliveryAddress") || ""),
     deliveryPostcode: String(formData.get("deliveryPostcode") || ""),
     deliveryZone: String(formData.get("deliveryZone") || ""),
@@ -63,19 +66,21 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
   // Every method is always available: when the admin hasn't saved a QR / bank detail yet,
   // the customer is told we'll send the details over WhatsApp.
 
+  const isPickup = data.fulfillment === "pickup";
   // Delivery charge comes from the postcode table, recalculated here rather than trusted from the browser.
-  const delivery = quoteDelivery(data.deliveryPostcode, data.deliveryZone);
-  if (!delivery.matches.length) {
+  // Pickup orders have no delivery charge.
+  const delivery = quoteDelivery(data.deliveryPostcode ?? "", data.deliveryZone);
+  if (!isPickup && !delivery.matches.length) {
     return {
       success: false,
       message: "We don't deliver to this postcode through the website yet. Please order via WhatsApp and we'll arrange delivery with you.",
       fieldErrors: { deliveryPostcode: ["Outside our delivery areas. Please order via WhatsApp."] },
     };
   }
-  if (!delivery.zone) {
+  if (!isPickup && !delivery.zone) {
     return { success: false, message: "Please choose your delivery area.", fieldErrors: { deliveryZone: ["Please choose your area."] } };
   }
-  const deliveryFee = delivery.zone.fee;
+  const deliveryFee = isPickup ? 0 : delivery.zone!.fee;
 
   // Re-price every line from the database (ignore whatever the client thought the price was).
   const productIds = [...new Set(data.items.map((i) => i.productId))];
@@ -145,10 +150,13 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
       customerName: data.name,
       phone: data.phone,
       email: data.email || null,
-      deliveryAddress: data.deliveryAddress,
-      // The order keeps the area, postcode and charge as text; the admin works out the fee from
-      // total − items + discount, so no extra column is needed.
-      deliveryArea: describeDelivery(delivery.zone, delivery.postcode),
+      fulfillment: data.fulfillment,
+      // A 6-digit code the customer shows when collecting; leading zeros are fine (it's text).
+      pickupCode: isPickup ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null,
+      deliveryAddress: isPickup ? null : data.deliveryAddress,
+      // The order keeps the area, postcode and charge as text; the delivery charge itself is
+      // total − items + discount (see lib/order-summary.ts).
+      deliveryArea: isPickup ? "Self pickup" : describeDelivery(delivery.zone!, delivery.postcode),
       deliveryDate: dateOrNull(data.deliveryDate ?? ""),
       deliveryTimeSlot: data.deliveryTimeSlot || null,
       cardMessage: data.cardMessage || null,
@@ -173,6 +181,8 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
   );
 
   // No gateway: the admin confirms the payment by hand once it arrives.
-  await logAudit("create", "order", order.id, `RM ${payable.toFixed(2)} via ${data.method}`);
+  await logAudit("create", "order", order.id, `RM ${payable.toFixed(2)} via ${data.method}${isPickup ? " (pickup)" : ""}`);
+  // Receipt to the customer's email and a new-order alert to the shop (no-ops if email isn't set up).
+  await sendOrderPlacedEmails(order.id);
   return { success: true, orderId: order.id };
 }

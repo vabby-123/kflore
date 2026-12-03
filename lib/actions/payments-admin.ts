@@ -7,6 +7,7 @@ import { orders } from "@/lib/db/schema";
 import { requireStaff } from "./guard";
 import { logAudit } from "./audit";
 import { awardPointsForOrder } from "@/lib/rewards-server";
+import { sendPaymentConfirmedEmail } from "@/lib/email/order-emails";
 
 type OrderStatusValue = "NEW" | "CONTACTED" | "CONFIRMED" | "COMPLETED" | "CANCELLED";
 
@@ -33,6 +34,7 @@ export async function markOrderPaidManually(id: string) {
   await db.update(orders).set({ paymentStatus: "PAID", paidAt: new Date(), status: "CONFIRMED", updatedAt: new Date() }).where(eq(orders.id, id));
   await awardPointsForOrder(id);
   await logAudit("mark-paid", "order", id);
+  await sendPaymentConfirmedEmail(id);
   revalidatePath("/admin/payments");
   revalidatePath(`/admin/payments/${id}`);
   revalidatePath("/admin");

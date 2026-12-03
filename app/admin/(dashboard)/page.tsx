@@ -66,7 +66,8 @@ export default async function AdminDashboardPage() {
       .select()
       .from(orders)
       .where(and(eq(orders.paymentStatus, "PENDING"), ne(orders.status, "CANCELLED")))
-      .orderBy(desc(orders.createdAt))
+      // Orders with a receipt to check come first.
+      .orderBy(sql`${orders.receiptUploadedAt} is null`, desc(orders.createdAt))
       .limit(8),
     db.select({ n: count() }).from(orders).where(eq(orders.status, "NEW")),
     db
@@ -185,6 +186,11 @@ export default async function AdminDashboardPage() {
                     <span className="text-xs text-taupe">
                       #{orderRef(o.id)} · {ORDER_METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider} · {formatDateTimeMYT(o.createdAt)}
                     </span>
+                    {o.receiptUploadedAt ? (
+                      <span className="text-xs font-medium text-green-700">Receipt uploaded, check and confirm</span>
+                    ) : (
+                      <span className="text-xs text-taupe">No receipt yet</span>
+                    )}
                   </Link>
                   <MarkPaidButton id={o.id} />
                 </li>
@@ -193,7 +199,7 @@ export default async function AdminDashboardPage() {
           )}
         </Panel>
 
-        <Panel title="Today's deliveries" href="/admin/deliveries" linkLabel="Full schedule">
+        <Panel title="Today's deliveries & pickups" href="/admin/deliveries" linkLabel="Full schedule">
           {todayDeliveries.length === 0 ? (
             <Empty>No deliveries booked for today.</Empty>
           ) : (
@@ -202,6 +208,7 @@ export default async function AdminDashboardPage() {
                 <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                   <Link href={`/admin/payments/${o.id}`} className="focus-ring flex min-w-0 flex-col hover:text-burgundy">
                     <span className="font-medium text-soft-black">
+                      {o.fulfillment === "pickup" ? "PICKUP · " : ""}
                       {o.deliveryTimeSlot || "Any time"} · {o.customerName}
                     </span>
                     <span className="truncate text-xs text-taupe">{o.deliveryAddress || o.deliveryArea || "No address"}</span>

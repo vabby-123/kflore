@@ -17,7 +17,7 @@ export default async function CheckoutPage() {
   return (
     <div className="container-kflore page-section flex flex-col gap-10">
       <SectionHeading eyebrow="CHECKOUT" title="Complete your order" align="left" />
-      <CheckoutForm whatsappNumber={whatsappNumber} manualMethods={manualMethods} />
+      <CheckoutForm whatsappNumber={whatsappNumber} manualMethods={manualMethods} pickup={{ shopName: contact.businessName || "KFLORÉ", address: contact.address }} />
     </div>
   );
 }

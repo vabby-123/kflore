@@ -1,4 +1,4 @@
-import { and, eq, gte, ilike, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, ilike, isNotNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { orders } from "@/lib/db/schema";
 import { addDays, isValidYmd, startOfDayMYT } from "./time";
 
@@ -69,6 +69,7 @@ export function orderWhere(f: OrderFilters): SQL | undefined {
       ilike(orders.phone, like),
       ilike(orders.id, `${f.q.toLowerCase().replace(/[%_\\]/g, "\\$&")}%`),
       ilike(orders.deliveryAddress, like),
+      eq(orders.pickupCode, f.q.trim()),
     ];
     // Phone numbers are typed many ways (012-345 6789, +6012…), so also match on the digits alone.
     // Compare digits only, ignoring the leading 0 / 60 so "012…", "+6012…" and "12…" all match.
@@ -80,6 +81,10 @@ export function orderWhere(f: OrderFilters): SQL | undefined {
   if (f.view === "to-confirm") {
     conds.push(eq(orders.paymentStatus, "PENDING"), ne(orders.status, "CANCELLED"));
   }
+  if (f.view === "receipt") {
+    conds.push(eq(orders.paymentStatus, "PENDING"), isNotNull(orders.receiptUploadedAt), ne(orders.status, "CANCELLED"));
+  }
+  if (f.view === "pickup") conds.push(eq(orders.fulfillment, "pickup"));
   if (f.payment && (PAYMENT_STATUSES as readonly string[]).includes(f.payment)) {
     conds.push(eq(orders.paymentStatus, f.payment as (typeof PAYMENT_STATUSES)[number]));
   }

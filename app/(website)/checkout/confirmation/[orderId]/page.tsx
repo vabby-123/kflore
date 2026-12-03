@@ -1,155 +1,225 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Clock, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, Mail, MapPin, XCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { getContactContent, getOrderForConfirmation, getSiteSettings } from "@/lib/db/queries";
 import { PaymentInstructions } from "@/components/ecommerce/payment-instructions";
+import { ReceiptUpload } from "@/components/website/receipt-upload";
 import { METHOD_LABELS } from "@/lib/payments";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatPriceMYR } from "@/lib/utils";
 import { buildMetadata } from "@/lib/seo";
+import { isEmailConfigured } from "@/lib/email";
+import { deliveryAreaName, isPickup, orderReference, orderTotals } from "@/lib/order-summary";
 
 export const metadata = buildMetadata({ title: "Order Confirmation", description: "Your KFLORÉ order status.", path: "/checkout/confirmation" });
+export const dynamic = "force-dynamic";
+
+function formatDay(d: Date | null) {
+  return d ? new Date(d).toLocaleDateString("en-MY", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" }) : null;
+}
 
 export default async function OrderConfirmationPage({ params }: { params: Promise<{ orderId: string }> }) {
   const { orderId } = await params;
   const [order, contact, site] = await Promise.all([getOrderForConfirmation(orderId), getContactContent(), getSiteSettings()]);
   if (!order) notFound();
 
+  const reference = orderReference(order.id);
+  const pickup = isPickup(order);
+  const totals = orderTotals(order, order.items);
+  const firstName = order.customerName.split(" ")[0];
+  const shopName = contact.businessName || "KFLORÉ";
   const whatsappNumber = contact.whatsapp || process.env.WHATSAPP_NUMBER || "601160515983";
-  const whatsappHref = buildWhatsAppUrl(
-    whatsappNumber,
-    `Hi KFLORÉ, I'd like to check on my order ${order.id.slice(0, 8).toUpperCase()}.`
-  );
   const manualMethods = {
     tng_qr: site.paymentTngQrImage,
     duitnow_qr: site.paymentDuitnowQrImage,
     bank_transfer: site.paymentBankDetails,
   };
   const manualMethod = (Object.keys(manualMethods) as (keyof typeof manualMethods)[]).find((m) => m === order.paymentProvider);
-  const reference = order.id.slice(0, 8).toUpperCase();
+  const cancelled = order.status === "CANCELLED" || order.paymentStatus === "CANCELLED" || order.paymentStatus === "FAILED";
+  const awaitingPayment = order.paymentStatus === "PENDING" && !cancelled;
+  const day = formatDay(order.deliveryDate);
+
   const receiptHref = buildWhatsAppUrl(
     whatsappNumber,
-    `Hi KFLORÉ, here is my payment receipt for order ${reference} (${formatPriceMYR(order.subtotal)}${manualMethod ? `, ${METHOD_LABELS[manualMethod]}` : ""}).`
+    `Hi ${shopName}, here is my payment receipt for order #${reference} (${formatPriceMYR(order.subtotal)}${manualMethod ? `, ${METHOD_LABELS[manualMethod]}` : ""}).`
   );
+  const askHref = buildWhatsAppUrl(whatsappNumber, `Hi ${shopName}, I'd like to check on my order #${reference}.`);
 
   return (
     <div className="container-kflore page-section">
-      <div className="mx-auto flex max-w-xl flex-col items-center gap-8 text-center">
-        {order.paymentStatus === "PAID" ? (
-          <>
-            <CheckCircle2 className="h-12 w-12 text-burgundy" aria-hidden="true" />
-            <div className="flex flex-col gap-3">
-              <h1 className="font-serif-display text-4xl leading-[1.1]">Thank you, {order.customerName.split(" ")[0]}.</h1>
-              <p className="text-base text-taupe">Your payment has been received and your order is confirmed.</p>
-            </div>
-          </>
-        ) : order.paymentStatus === "PENDING" ? (
-          <>
-            <Clock className="h-12 w-12 text-burgundy" aria-hidden="true" />
-            <div className="flex flex-col gap-3">
-              <h1 className="font-serif-display text-4xl leading-[1.1]">Order received, {order.customerName.split(" ")[0]}.</h1>
-              <p className="text-base text-taupe">
-                We&rsquo;ve recorded your order. Complete your payment below, then send us the receipt on WhatsApp so we can
-                confirm it quickly.
-              </p>
-            </div>
-          </>
-        ) : (
-          <>
-            <XCircle className="h-12 w-12 text-burgundy" aria-hidden="true" />
-            <div className="flex flex-col gap-3">
-              <h1 className="font-serif-display text-4xl leading-[1.1]">Order cancelled</h1>
-              <p className="text-base text-taupe">This order has been cancelled. Please contact us on WhatsApp if you have any questions.</p>
-            </div>
-          </>
-        )}
-
-        {order.paymentStatus === "PENDING" && manualMethod && (
-          <div className="flex w-full flex-col gap-4 border border-taupe/25 bg-ivory p-6 text-left">
-            <PaymentInstructions method={manualMethod} amount={order.subtotal} manualMethods={manualMethods} />
-            <p className="text-xs text-taupe">
-              Payment reference: <span className="font-medium text-soft-black">{reference}</span>
+      <div className="mx-auto grid max-w-5xl gap-10 lg:grid-cols-[1fr_340px]">
+        {/* ---- Main column ---- */}
+        <div className="flex flex-col gap-8">
+          <div className="flex flex-col items-center gap-4 text-center">
+            {cancelled ? (
+              <XCircle className="h-12 w-12 text-burgundy" aria-hidden="true" />
+            ) : order.paymentStatus === "PAID" ? (
+              <CheckCircle2 className="h-12 w-12 text-green-700" aria-hidden="true" />
+            ) : (
+              <Clock className="h-12 w-12 text-burgundy" aria-hidden="true" />
+            )}
+            <h1 className="font-serif-display text-3xl leading-[1.15] sm:text-4xl">
+              {cancelled
+                ? `Order #${reference} cancelled`
+                : order.paymentStatus === "PAID"
+                  ? `Thank you, ${firstName}! Order #${reference} is confirmed.`
+                  : `Thank you, ${firstName}! Your order #${reference} is placed.`}
+            </h1>
+            <p className="max-w-md text-sm text-taupe">
+              {cancelled
+                ? "This order has been cancelled. Please contact us on WhatsApp if you have any questions."
+                : order.paymentStatus === "PAID"
+                  ? "We've received your payment and we're preparing your flowers."
+                  : "Please complete your payment below and upload your receipt. We'll confirm your order as soon as we've checked it."}
             </p>
-            <a href={receiptHref} target="_blank" rel="noopener noreferrer" className={buttonVariants({ className: "w-full bg-green-700 text-white hover:bg-green-800" })}>
-              Send payment receipt on WhatsApp
+            {order.email && isEmailConfigured() && !cancelled && (
+              <p className="flex items-center gap-1.5 text-xs text-taupe">
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> A copy of this receipt was sent to {order.email}
+              </p>
+            )}
+          </div>
+
+          {pickup && !cancelled && (
+            <section className="flex flex-col items-center gap-5 border-y border-taupe/20 py-6 text-center">
+              {order.pickupCode && (
+                <div className="flex flex-col items-center gap-2">
+                  <h2 className="text-sm font-medium uppercase tracking-label text-soft-black">Pickup code</h2>
+                  <div className="flex gap-1.5" aria-label={`Pickup code ${order.pickupCode.split("").join(" ")}`}>
+                    {order.pickupCode.split("").map((digit, i) => (
+                      <span key={i} className="flex h-11 w-9 items-center justify-center border border-taupe/40 bg-white text-lg font-semibold text-soft-black">
+                        {digit}
+                      </span>
+                    ))}
+                  </div>
+                  <p className="text-xs text-taupe">Show this code to our staff when you collect your order.</p>
+                </div>
+              )}
+              <div className="flex flex-col items-center gap-1 text-sm">
+                <h2 className="text-sm font-medium uppercase tracking-label text-soft-black">Pickup info</h2>
+                <span className="font-medium text-soft-black">{shopName}</span>
+                {contact.address ? (
+                  <span className="whitespace-pre-line text-taupe">{contact.address}</span>
+                ) : (
+                  <span className="text-taupe">We&rsquo;ll send you our address on WhatsApp.</span>
+                )}
+                {day && (
+                  <span className="mt-1 text-soft-black">
+                    {day}
+                    {order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}
+                  </span>
+                )}
+                {contact.googleMapsUrl && (
+                  <a href={contact.googleMapsUrl} target="_blank" rel="noopener noreferrer" className="focus-ring mt-1 flex items-center gap-1 text-xs text-burgundy underline underline-offset-4">
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> Open in Google Maps
+                  </a>
+                )}
+              </div>
+            </section>
+          )}
+
+          {awaitingPayment && (
+            <>
+              <div className="flex items-center justify-between bg-ivory px-5 py-4">
+                <span className="text-sm text-taupe">Payment due</span>
+                <span className="text-2xl font-semibold text-soft-black">{formatPriceMYR(order.subtotal)}</span>
+              </div>
+
+              {manualMethod && (
+                <section className="flex flex-col gap-4 border-b border-taupe/20 pb-8">
+                  <h2 className="font-serif-display text-lg text-soft-black">Payment information</h2>
+                  <PaymentInstructions method={manualMethod} amount={order.subtotal} manualMethods={manualMethods} />
+                  <p className="text-xs text-taupe">
+                    Payment reference: <span className="font-medium text-soft-black">{reference}</span>
+                  </p>
+                </section>
+              )}
+
+              <section className="flex flex-col gap-4">
+                <ReceiptUpload orderId={order.id} uploadedAt={order.receiptUploadedAt ? new Date(order.receiptUploadedAt).toISOString() : null} />
+                <a href={receiptHref} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit text-xs text-taupe underline underline-offset-4 hover:text-burgundy">
+                  Or send your receipt to us on WhatsApp
+                </a>
+              </section>
+            </>
+          )}
+
+          {!pickup && !cancelled && (
+            <section className="flex flex-col gap-1 border-t border-taupe/20 pt-6 text-sm">
+              <h2 className="mb-1 text-sm font-medium uppercase tracking-label text-soft-black">Delivery</h2>
+              {order.deliveryAddress && <span className="whitespace-pre-line text-soft-black">{order.deliveryAddress}</span>}
+              {day && (
+                <span className="text-taupe">
+                  {day}
+                  {order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}
+                </span>
+              )}
+            </section>
+          )}
+
+          <div className="flex flex-wrap gap-3">
+            <Link href="/shop" className={buttonVariants({ variant: "secondary" })}>
+              Continue shopping
+            </Link>
+            <a href={askHref} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
+              Message us on WhatsApp
             </a>
           </div>
-        )}
+        </div>
 
-        {(order.deliveryDate || order.deliveryTimeSlot || order.cardMessage) && (
-          <dl className="w-full divide-y divide-taupe/20 border-y border-taupe/20 text-left text-sm">
-            {order.deliveryDate && (
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-taupe">Delivery date</dt>
-                <dd className="text-soft-black">{new Date(order.deliveryDate).toLocaleDateString("en-MY", { day: "numeric", month: "long", year: "numeric" })}</dd>
-              </div>
-            )}
-            {order.deliveryTimeSlot && (
-              <div className="flex items-center justify-between py-3">
-                <dt className="text-taupe">Preferred time</dt>
-                <dd className="text-soft-black">{order.deliveryTimeSlot}</dd>
-              </div>
-            )}
-            {order.cardMessage && (
-              <div className="flex flex-col gap-1 py-3">
-                <dt className="text-taupe">Message on the card</dt>
-                <dd className="whitespace-pre-line text-soft-black">{order.cardMessage}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        <div className="w-full divide-y divide-taupe/20 border-y border-taupe/20 text-left">
-          {order.items.map((item, i) => (
-            <div key={i} className="flex items-center justify-between py-3 text-sm">
-              <span>
-                {item.quantity} × {item.name}
-                {item.variant && <span className="text-taupe"> ({item.variant})</span>}
-              </span>
-              <span className="text-soft-black">{formatPriceMYR((parseFloat(item.price) * item.quantity).toFixed(2))}</span>
+        {/* ---- Order summary ---- */}
+        <aside className="flex h-fit flex-col gap-3 border border-taupe/15 bg-white p-5 text-sm">
+          <h2 className="font-serif-display text-lg">Order #{reference}</h2>
+          <ul className="flex flex-col divide-y divide-taupe/10">
+            {order.items.map((item, i) => (
+              <li key={i} className="flex items-start justify-between gap-3 py-2.5">
+                <span>
+                  {item.quantity} × {item.name}
+                  {item.variant && <span className="block text-xs text-taupe">Size: {item.variant}</span>}
+                </span>
+                <span className="shrink-0">{formatPriceMYR(parseFloat(item.price) * item.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="flex flex-col gap-1.5 border-t border-taupe/20 pt-3">
+            <div className="flex justify-between">
+              <span className="text-taupe">Subtotal ({order.items.reduce((n, i) => n + i.quantity, 0)} item(s))</span>
+              <span>{formatPriceMYR(totals.itemsTotal)}</span>
             </div>
-          ))}
-          {(() => {
-            // Delivery charge = total − items + discount (the order stores the total payable).
-            const items = order.items.reduce((sum, i) => sum + parseFloat(i.price) * i.quantity, 0);
-            const discount = parseFloat(order.discountAmount ?? "0");
-            const fee = Math.round((parseFloat(order.subtotal) - items + discount) * 100) / 100;
-            return (
-              <>
-                {discount > 0 && (
-                  <div className="flex items-center justify-between py-3 text-sm text-green-700">
-                    <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
-                    <span>-{formatPriceMYR(discount)}</span>
-                  </div>
-                )}
-                {fee > 0 && (
-                  <div className="flex items-center justify-between py-3 text-sm">
-                    <span>Delivery{order.deliveryArea ? ` · ${order.deliveryArea.split(" · ")[0]}` : ""}</span>
-                    <span>{formatPriceMYR(fee)}</span>
-                  </div>
-                )}
-              </>
-            );
-          })()}
-          <div className="flex items-center justify-between py-3 text-sm font-medium">
-            <span>Total</span>
+            {totals.discount > 0 && (
+              <div className="flex justify-between text-green-700">
+                <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
+                <span>-{formatPriceMYR(totals.discount)}</span>
+              </div>
+            )}
+            <div className="flex justify-between">
+              <span className="text-taupe">{pickup ? "Self pickup" : `Delivery${order.deliveryArea ? ` · ${deliveryAreaName(order.deliveryArea)}` : ""}`}</span>
+              <span>{pickup ? "Free" : formatPriceMYR(totals.deliveryFee)}</span>
+            </div>
+          </div>
+          <div className="flex justify-between border-t border-taupe/20 pt-3 text-base font-medium">
+            <span>Total payment</span>
             <span>{formatPriceMYR(order.subtotal)}</span>
           </div>
-        </div>
-
-        <p className="text-xs text-taupe">
-          Order reference: <span className="font-medium text-soft-black">{order.id.slice(0, 8).toUpperCase()}</span>
-        </p>
-
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/shop" className={buttonVariants({ variant: "secondary" })}>
-            Continue shopping
-          </Link>
-          <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={buttonVariants()}>
-            Message us about delivery
-          </a>
-        </div>
+          <div className="flex justify-between text-xs text-taupe">
+            <span>Payment</span>
+            <span>
+              {manualMethod ? METHOD_LABELS[manualMethod] : "—"} · {order.paymentStatus === "PAID" ? "Paid" : cancelled ? "Cancelled" : "Awaiting payment"}
+            </span>
+          </div>
+          {order.cardMessage && (
+            <div className="flex flex-col gap-1 border-t border-taupe/20 pt-3">
+              <span className="text-xs uppercase tracking-label text-taupe">Card message</span>
+              <span className="whitespace-pre-line italic">{order.cardMessage}</span>
+            </div>
+          )}
+          <div className="flex flex-col gap-0.5 border-t border-taupe/20 pt-3 text-xs text-taupe">
+            <span className="uppercase tracking-label">Customer</span>
+            <span className="text-soft-black">{order.customerName}</span>
+            {order.phone && <span>{order.phone}</span>}
+            {order.email && <span>{order.email}</span>}
+          </div>
+        </aside>
       </div>
     </div>
   );

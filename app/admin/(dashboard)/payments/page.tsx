@@ -86,14 +86,29 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
             header: "Delivery",
             render: (o) => (
               <div className="flex flex-col">
-                <span>{o.deliveryDate ? formatDeliveryDay(o.deliveryDate, { weekday: true }) : "—"}</span>
+                <span>
+                  {o.fulfillment === "pickup" && <Badge variant="rose" className="mr-1.5">Pickup</Badge>}
+                  {o.deliveryDate ? formatDeliveryDay(o.deliveryDate, { weekday: true }) : "—"}
+                </span>
                 <span className="text-xs text-taupe">{o.deliveryTimeSlot || o.deliveryArea || ""}</span>
               </div>
             ),
           },
           { header: "Method", render: (o) => ORDER_METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider ?? "—" },
           { header: "Amount", render: (o) => <span className="font-medium">{formatPriceMYR(o.subtotal)}</span> },
-          { header: "Payment", render: (o) => <Badge variant={PAYMENT_BADGE[o.paymentStatus] ?? "muted"}>{o.paymentStatus}</Badge> },
+          {
+            header: "Payment",
+            render: (o) => (
+              <div className="flex flex-col items-start gap-1">
+                <Badge variant={PAYMENT_BADGE[o.paymentStatus] ?? "muted"}>{o.paymentStatus}</Badge>
+                {o.receiptUploadedAt && o.paymentStatus === "PENDING" && (
+                  <Link href={`/admin/payments/${o.id}#receipt`} className="focus-ring text-[11px] font-medium text-green-700 underline underline-offset-2">
+                    Receipt uploaded
+                  </Link>
+                )}
+              </div>
+            ),
+          },
           { header: "Fulfillment", render: (o) => <OrderStatusSelect key={`${o.id}-${o.status}`} id={o.id} status={o.status} /> },
           {
             header: "Action",

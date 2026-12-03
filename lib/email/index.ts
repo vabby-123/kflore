@@ -49,7 +49,46 @@ export async function sendEnquiryNotification(params: {
   return { skipped: false, ok: true };
 }
 
-function escapeHtml(input: string) {
+/**
+ * Sends one email through Resend. Skips quietly (returns { skipped: true }) when RESEND_API_KEY
+ * isn't set, so ordering never fails because email isn't configured.
+ *
+ * EMAIL_FROM must be an address on a domain verified in Resend (e.g. "KFLORÉ <orders@kflore.com.my>");
+ * Resend's shared onboarding@resend.dev sender can only deliver to the Resend account owner.
+ */
+export async function sendEmail(params: { to: string | string[]; subject: string; html: string; replyTo?: string }) {
+  if (!RESEND_API_KEY) {
+    console.info(`[email] RESEND_API_KEY not configured, skipping "${params.subject}".`);
+    return { skipped: true as const };
+  }
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || "KFLORÉ <onboarding@resend.dev>",
+        to: Array.isArray(params.to) ? params.to : [params.to],
+        subject: params.subject,
+        html: params.html,
+        ...(params.replyTo ? { reply_to: params.replyTo } : {}),
+      }),
+    });
+    if (!res.ok) {
+      console.error(`[email] Failed to send "${params.subject}":`, await res.text());
+      return { skipped: false as const, ok: false };
+    }
+    return { skipped: false as const, ok: true };
+  } catch (err) {
+    console.error(`[email] Failed to send "${params.subject}":`, err);
+    return { skipped: false as const, ok: false };
+  }
+}
+
+export function isEmailConfigured() {
+  return Boolean(RESEND_API_KEY);
+}
+
+export function escapeHtml(input: string) {
   return input
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
