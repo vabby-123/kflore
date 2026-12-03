@@ -15,7 +15,7 @@ async function getCounts(): Promise<SidebarCounts> {
       db
         .select({ n: count() })
         .from(orders)
-        .where(and(eq(orders.paymentStatus, "PENDING"), ne(orders.paymentProvider, "billplz"), ne(orders.status, "CANCELLED"))),
+        .where(and(eq(orders.paymentStatus, "PENDING"), ne(orders.status, "CANCELLED"))),
       db.select({ n: count() }).from(orders).where(eq(orders.status, "NEW")),
       db.select({ n: count() }).from(enquiries).where(eq(enquiries.status, "NEW")),
       db

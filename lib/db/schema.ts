@@ -206,7 +206,8 @@ export const orders = pgTable("orders", {
   status: orderStatusEnum("status").notNull().default("NEW"),
   subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
   notes: text("notes"),
-  // ---- Payment: Billplz (automatic) or a manual method (customer pays by QR/transfer, admin confirms by hand) ----
+  // ---- Payment: customer pays by QR / bank transfer, admin confirms by hand ----
+  // provider_bill_id / provider_url are unused (left from an earlier payment gateway); kept so no migration is needed.
   paymentProvider: text("payment_provider"),
   paymentStatus: paymentStatusEnum("payment_status").notNull().default("PENDING"),
   providerBillId: text("provider_bill_id"),

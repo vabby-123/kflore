@@ -8,7 +8,6 @@ import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { MarkPaidButton } from "@/components/admin/mark-paid-button";
 import { OrderFiltersBar } from "@/components/admin/order-filters";
 import { formatPriceMYR } from "@/lib/utils";
-import { isBillplzConfigured } from "@/lib/billplz";
 import { ORDER_METHOD_LABELS, PAYMENT_BADGE, orderRef, orderWhere, parseOrderFilters } from "@/lib/admin/orders";
 import { formatDateTimeMYT, formatDeliveryDay } from "@/lib/admin/time";
 
@@ -49,21 +48,10 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
       <div className="flex flex-col gap-1">
         <h1 className="font-serif-display text-2xl text-soft-black">Orders &amp; Payments</h1>
         <p className="max-w-3xl text-sm text-taupe">
-          Every order placed on the website. Card/FPX orders are confirmed automatically by Billplz. For QR and bank-transfer
-          orders, check your banking or eWallet app, then press &ldquo;Mark as Paid&rdquo; once the money has arrived.
+          Every order placed on the website. Customers pay by DuitNow QR, TNG QR or bank transfer: check your banking or
+          eWallet app, then press &ldquo;Mark as Paid&rdquo; once the money has arrived.
         </p>
       </div>
-
-      {!isBillplzConfigured() && (
-        <p className="border border-gold/40 bg-gold/10 p-4 text-sm text-soft-black">
-          Card/FPX payment isn&rsquo;t switched on. Customers pay by DuitNow QR, TNG QR or bank transfer. Set the QR images and
-          bank details under{" "}
-          <Link href="/admin/storefront" className="underline underline-offset-4">
-            Storefront → Payment methods
-          </Link>
-          .
-        </p>
-      )}
 
       <OrderFiltersBar filters={filters} exportHref={`/api/admin/orders/export${query.toString() ? `?${query}` : ""}`} />
 
@@ -110,7 +98,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
           {
             header: "Action",
             className: "text-right",
-            render: (o) => (o.paymentProvider !== "billplz" && o.paymentStatus === "PENDING" ? <MarkPaidButton id={o.id} /> : null),
+            render: (o) => (o.paymentStatus === "PENDING" ? <MarkPaidButton id={o.id} /> : null),
           },
         ]}
       />

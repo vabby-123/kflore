@@ -2,7 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Clock, XCircle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
-import { OrderStatusPoller } from "@/components/website/order-status-poller";
 import { getContactContent, getOrderForConfirmation, getSiteSettings } from "@/lib/db/queries";
 import { PaymentInstructions } from "@/components/ecommerce/payment-instructions";
 import { METHOD_LABELS } from "@/lib/payments";
@@ -22,9 +21,6 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
     whatsappNumber,
     `Hi KFLORÉ, I'd like to check on my order ${order.id.slice(0, 8).toUpperCase()}.`
   );
-  // Billplz's webhook will flip this automatically; a manual method (QR/bank transfer) is
-  // confirmed by hand from the admin, so there's nothing to poll for.
-  const isManualMethod = order.paymentProvider !== "billplz";
   const manualMethods = {
     tng_qr: site.paymentTngQrImage,
     duitnow_qr: site.paymentDuitnowQrImage,
@@ -48,7 +44,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               <p className="text-base text-taupe">Your payment has been received and your order is confirmed.</p>
             </div>
           </>
-        ) : order.paymentStatus === "PENDING" && isManualMethod ? (
+        ) : order.paymentStatus === "PENDING" ? (
           <>
             <Clock className="h-12 w-12 text-burgundy" aria-hidden="true" />
             <div className="flex flex-col gap-3">
@@ -59,20 +55,12 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               </p>
             </div>
           </>
-        ) : order.paymentStatus === "PENDING" ? (
-          <>
-            <div className="h-12 w-12 animate-pulse rounded-full border-2 border-burgundy" aria-hidden="true" />
-            <div className="flex flex-col gap-3">
-              <h1 className="font-serif-display text-4xl leading-[1.1]">One moment…</h1>
-              <OrderStatusPoller orderId={order.id} />
-            </div>
-          </>
         ) : (
           <>
             <XCircle className="h-12 w-12 text-burgundy" aria-hidden="true" />
             <div className="flex flex-col gap-3">
-              <h1 className="font-serif-display text-4xl leading-[1.1]">Payment not completed</h1>
-              <p className="text-base text-taupe">Your payment didn&rsquo;t go through, so this order hasn&rsquo;t been placed. No charge was made.</p>
+              <h1 className="font-serif-display text-4xl leading-[1.1]">Order cancelled</h1>
+              <p className="text-base text-taupe">This order has been cancelled. Please contact us on WhatsApp if you have any questions.</p>
             </div>
           </>
         )}

@@ -6,10 +6,8 @@ export const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED"] as co
 export const FULFILLMENT_STATUSES = ["NEW", "CONTACTED", "CONFIRMED", "COMPLETED", "CANCELLED"] as const;
 
 export const ORDER_METHOD_LABELS: Record<string, string> = {
-  billplz: "Card / FPX",
-  tng_qr: "TNG QR",
   duitnow_qr: "DuitNow QR",
-  maybank_qr: "Maybank QRPay",
+  tng_qr: "TNG QR",
   bank_transfer: "Bank Transfer",
 };
 
@@ -35,7 +33,7 @@ export interface OrderFilters {
   method?: string;
   from?: string;
   to?: string;
-  /** Shortcut: manual payments (QR / bank transfer) still waiting for the admin to confirm. */
+  /** Shortcut: payments still waiting for the admin to confirm. */
   view?: string;
 }
 
@@ -80,7 +78,7 @@ export function orderWhere(f: OrderFilters): SQL | undefined {
   }
 
   if (f.view === "to-confirm") {
-    conds.push(eq(orders.paymentStatus, "PENDING"), ne(orders.paymentProvider, "billplz"), ne(orders.status, "CANCELLED"));
+    conds.push(eq(orders.paymentStatus, "PENDING"), ne(orders.status, "CANCELLED"));
   }
   if (f.payment && (PAYMENT_STATUSES as readonly string[]).includes(f.payment)) {
     conds.push(eq(orders.paymentStatus, f.payment as (typeof PAYMENT_STATUSES)[number]));

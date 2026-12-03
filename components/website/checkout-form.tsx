@@ -25,11 +25,9 @@ const initialState: CheckoutState = { success: false };
 
 export function CheckoutForm({
   whatsappNumber,
-  billplzEnabled,
   manualMethods,
 }: {
   whatsappNumber: string;
-  billplzEnabled: boolean;
   manualMethods: ManualMethods;
 }) {
   const { items, subtotal, clearCart, delivery, setDelivery } = useCart();
@@ -38,10 +36,7 @@ export function CheckoutForm({
 
   // Every manual method is always offered. If a QR / bank detail hasn't been saved in the admin yet,
   // checkout tells the customer we'll WhatsApp them the details right after the order is placed.
-  const availableMethods = useMemo<PaymentMethod[]>(
-    () => [...(billplzEnabled ? (["billplz"] as const) : []), "duitnow_qr", "tng_qr", "bank_transfer"],
-    [billplzEnabled]
-  );
+  const availableMethods: PaymentMethod[] = ["duitnow_qr", "tng_qr", "bank_transfer"];
 
   // Nothing is pre-selected: the customer picks the payment method.
   const [method, setMethod] = useState<PaymentMethod>();
@@ -77,9 +72,7 @@ export function CheckoutForm({
       return;
     }
     clearCart();
-    if (state.redirectUrl) {
-      window.location.href = state.redirectUrl;
-    } else if (state.orderId) {
+    if (state.orderId) {
       router.push(`/checkout/confirmation/${state.orderId}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- fire only when the action result changes
@@ -97,7 +90,6 @@ export function CheckoutForm({
   }
 
   const err = (k: string) => state.fieldErrors?.[k]?.[0];
-  const isManual = method !== "billplz";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_380px] lg:gap-16">
@@ -118,10 +110,9 @@ export function CheckoutForm({
             {err("phone") && <p className="text-xs text-burgundy">{err("phone")}</p>}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email">Email{method === "billplz" ? "" : " (optional)"}</Label>
-            <Input id="email" name="email" type="email" required={method === "billplz"} autoComplete="email" />
+            <Label htmlFor="email">Email (optional)</Label>
+            <Input id="email" name="email" type="email" autoComplete="email" />
             {err("email") && <p className="text-xs text-burgundy">{err("email")}</p>}
-            {method === "billplz" && <p className="text-xs text-taupe">Your payment receipt is sent here.</p>}
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -261,18 +252,9 @@ export function CheckoutForm({
             : !method
             ? "SELECT A PAYMENT METHOD"
             : pending
-            ? isManual
-              ? "PLACING ORDER…"
-              : "REDIRECTING TO PAYMENT…"
-            : isManual
-              ? `SUBMIT ORDER (${formatPriceMYR(payable)})`
-              : `PAY ${formatPriceMYR(payable)} NOW`}
+            ? "PLACING ORDER…"
+            : `SUBMIT ORDER (${formatPriceMYR(payable)})`}
         </Button>
-        {!isManual && (
-          <p className="text-center text-xs text-taupe">
-            You&rsquo;ll be redirected to Billplz&rsquo;s secure payment page to complete your payment via FPX, card or e-wallet.
-          </p>
-        )}
 
         <div className="flex items-center gap-3 text-xs uppercase tracking-label text-taupe">
           <span className="h-px flex-1 bg-taupe/20" /> or <span className="h-px flex-1 bg-taupe/20" />

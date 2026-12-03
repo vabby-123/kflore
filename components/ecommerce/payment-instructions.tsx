@@ -13,7 +13,7 @@ export function PaymentInstructions({
   amount,
   manualMethods,
 }: {
-  method: Exclude<PaymentMethod, "billplz">;
+  method: PaymentMethod;
   amount: number | string;
   manualMethods: ManualMethods;
 }) {

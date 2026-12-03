@@ -55,11 +55,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
       : Promise.resolve([]),
   ]);
 
-  const billplzDashboardUrl =
-    order.paymentProvider === "billplz" && order.providerBillId
-      ? `https://www.billplz${process.env.BILLPLZ_SANDBOX === "false" ? "" : "-sandbox"}.com/bills/${order.providerBillId}`
-      : null;
-  const canMarkPaid = order.paymentProvider !== "billplz" && order.paymentStatus === "PENDING";
+  const canMarkPaid = order.paymentStatus === "PENDING";
   const waUrl = customerWhatsAppUrl(order.phone);
   const itemsTotal = items.reduce((s, i) => s + parseFloat(i.price) * i.quantity, 0);
   const discount = parseFloat(order.discountAmount ?? "0");
@@ -139,13 +135,6 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           <OrderStatusSelect key={order.status} id={order.id} status={order.status} />
         </Field>
         <Field label="Paid at">{order.paidAt ? formatDateTimeMYT(order.paidAt) : "—"}</Field>
-        {billplzDashboardUrl && (
-          <Field label="Billplz bill" wide>
-            <a href={billplzDashboardUrl} target="_blank" rel="noopener noreferrer" className="focus-ring text-burgundy underline underline-offset-4">
-              {order.providerBillId}
-            </a>
-          </Field>
-        )}
       </div>
 
       <div className="border border-taupe/15 bg-white p-6">
@@ -201,12 +190,6 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
                 </span>
               </li>
             ))}
-            {order.paidAt && order.paymentProvider === "billplz" && (
-              <li className="flex flex-col">
-                <span className="text-soft-black">Paid online (confirmed by Billplz)</span>
-                <span className="text-xs text-taupe">{formatDateTimeMYT(order.paidAt)}</span>
-              </li>
-            )}
             <li className="flex flex-col">
               <span className="text-soft-black">Order placed on the website</span>
               <span className="text-xs text-taupe">{formatDateTimeMYT(order.createdAt)}</span>

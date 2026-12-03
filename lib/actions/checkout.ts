@@ -4,8 +4,6 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { orderItems, orders, products, productVariants } from "@/lib/db/schema";
 import { checkoutSchema } from "@/lib/validations/checkout";
-import { BillplzError, createBill, isBillplzConfigured } from "@/lib/billplz";
-import { SITE_URL } from "@/lib/seo";
 import { logAudit } from "./audit";
 import { evaluateDiscount } from "@/lib/rewards";
 import { describeDelivery, quoteDelivery } from "@/lib/delivery-zones";
@@ -14,9 +12,7 @@ export interface CheckoutState {
   success: boolean;
   message?: string;
   fieldErrors?: Record<string, string[]>;
-  /** Billplz's hosted payment page — set only for the `billplz` method; the client navigates here. */
-  redirectUrl?: string;
-  /** Set for manual methods (QR / bank transfer) — the client routes to the confirmation page itself. */
+  /** The new order; the client then shows its confirmation page with the payment instructions. */
   orderId?: string;
 }
 
@@ -27,9 +23,8 @@ function dateOrNull(v: string) {
 }
 
 /**
- * Creates an order from the cart, priced server-side, then either opens a Billplz bill (automatic
- * payment) or records the order against a manual method (QR / bank transfer) for the admin to
- * confirm by hand once the transfer lands.
+ * Creates an order from the cart, priced server-side, for a QR or bank-transfer payment. The
+ * customer pays with their own banking/eWallet app and the admin marks the order paid by hand.
  *
  * Prices are never trusted from the client: every line is re-priced from the product/variant
  * records in the database, so a tampered cart can't change what gets charged.
@@ -65,13 +60,8 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
   }
   const data = parsed.data;
 
-  if (data.method === "billplz") {
-    if (!isBillplzConfigured()) {
-      return { success: false, message: "Card/FPX payment isn't switched on right now — please choose another payment method." };
-    }
-  }
-  // Manual methods (DuitNow QR, TNG, bank transfer) are always available: when the admin has
-  // not saved a QR/bank detail yet, the customer is told we'll send the details over WhatsApp.
+  // Every method is always available: when the admin hasn't saved a QR / bank detail yet,
+  // the customer is told we'll send the details over WhatsApp.
 
   // Delivery charge comes from the postcode table, recalculated here rather than trusted from the browser.
   const delivery = quoteDelivery(data.deliveryPostcode, data.deliveryZone);
@@ -182,36 +172,7 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
     }))
   );
 
-  if (data.method !== "billplz") {
-    // Manual method: no gateway call — the admin confirms the payment by hand once it arrives.
-    await logAudit("create", "order", order.id, `RM ${payable.toFixed(2)} via ${data.method}`);
-    return { success: true, orderId: order.id };
-  }
-
-  try {
-    const bill = await createBill({
-      amountCents: Math.round(payable * 100),
-      name: data.name,
-      email: data.email!,
-      mobile: data.phone,
-      description: `KFLORÉ order ${order.id}`,
-      callbackUrl: `${SITE_URL}/api/webhooks/billplz`,
-      redirectUrl: `${SITE_URL}/checkout/confirmation/${order.id}`,
-      reference1Label: "Order",
-      reference1: order.id,
-    });
-
-    await db.update(orders).set({ providerBillId: bill.id, providerUrl: bill.url, updatedAt: new Date() }).where(eq(orders.id, order.id));
-    await logAudit("create", "order", order.id, `RM ${payable.toFixed(2)}`);
-
-    return { success: true, redirectUrl: bill.url };
-  } catch (err) {
-    // The bill couldn't be created — don't leave a dangling, unpayable order behind.
-    await db.delete(orders).where(eq(orders.id, order.id));
-    console.error("[checkout] Billplz createBill failed", err instanceof BillplzError ? err.body : err);
-    return {
-      success: false,
-      message: "We couldn't start the payment just now. Please try again in a moment, or order via WhatsApp instead.",
-    };
-  }
+  // No gateway: the admin confirms the payment by hand once it arrives.
+  await logAudit("create", "order", order.id, `RM ${payable.toFixed(2)} via ${data.method}`);
+  return { success: true, orderId: order.id };
 }

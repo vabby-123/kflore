@@ -302,58 +302,10 @@ only the columns they need and fetch images in one query; uploads are validated,
 480px thumbnail (needs `sharp`, already installed). Build needs the database reachable (pages pre-render at build).
 Hero/collection images seeded here are illustrated placeholders — replace with real photography.
 
-## 22. Online Payment (Billplz)
+## 22. Payments
 
-KFLORÉ now supports two ordering paths side by side: the original **WhatsApp enquiry** flow (unchanged), and an
-optional **Pay Online** checkout via [Billplz](https://www.billplz.com), a Malaysian payment gateway supporting FPX
-online banking, cards and e-wallets.
-
-### How it behaves with no keys configured
-
-With `BILLPLZ_API_KEY` / `BILLPLZ_COLLECTION_ID` empty (the default), "Pay Online" is hidden everywhere — the cart
-drawer shows only "Order via WhatsApp", and visiting `/checkout` directly shows a friendly "coming soon" message. The
-site is fully functional without a Billplz account.
-
-### Setting it up
-
-1. Create a free account at [billplz-sandbox.com](https://www.billplz-sandbox.com) (test mode) or
-   [billplz.com](https://www.billplz.com) (live).
-2. Create a **Collection** (Billplz's term for a group of bills) and note its ID.
-3. Copy your **Secret Key** (API key) and **X Signature Key** from Account Settings → API.
-4. Set in `.env`:
-   ```bash
-   BILLPLZ_API_KEY="your-secret-key"
-   BILLPLZ_COLLECTION_ID="your-collection-id"
-   BILLPLZ_X_SIGNATURE_KEY="your-x-signature-key"
-   BILLPLZ_SANDBOX="true"   # set to "false" only once you switch to a live account
-   ```
-5. Restart the app. The cart drawer and `/checkout` will now offer "Pay Online".
-6. **Webhook**: Billplz calls back to `{your domain}/api/webhooks/billplz` to confirm payment server-to-server —
-   this is the only thing that marks an order "Paid"; the browser redirect after payment is for the customer's
-   benefit only. On localhost, Billplz can't reach you, so test with a tunnel (e.g. `ngrok http 3000`) and set
-   `NEXT_PUBLIC_SITE_URL` to the tunnel URL while testing.
-
-### How it works
-
-- **Cart → Checkout**: the cart drawer gets a "Pay Online" button (when configured) leading to `/checkout`, which
-  collects name/phone/email/delivery address, then creates an `orders` + `order_items` row and a Billplz bill.
-  **Prices are always re-read from the database** at this point — a tampered cart cannot change what's charged.
-- **Payment confirmation**: Billplz's webhook (`/api/webhooks/billplz`) verifies the request's `X-Signature` and
-  updates the order's `paymentStatus` (`PENDING` → `PAID`/`FAILED`). The customer lands on
-  `/checkout/confirmation/[orderId]`, which polls briefly if the webhook hasn't landed yet.
-- **Admin**: `/admin/payments` lists every online order with its payment status (read-only, set by the webhook) and
-  a fulfillment status you control (`New` → `Contacted` → `Confirmed` → `Completed` → `Cancelled`), same lifecycle
-  as WhatsApp enquiries. The dashboard's "Paid Orders" / "Revenue (Paid)" stats come from this data.
-- **Existing WhatsApp flow**: completely unchanged — `/admin/orders` still tracks contact-form and WhatsApp
-  enquiries separately from paid online orders.
-
-### Known limitations
-
-- The webhook's `X-Signature` verification follows Billplz's documented scheme, but **has not been verified against
-  a real sandbox callback** (no account was available while building this). Before going live, trigger a real
-  sandbox payment and confirm `/api/webhooks/billplz` logs a successful verification — if it doesn't, check the
-  raw posted fields against `lib/billplz/index.ts`'s `verifyBillplzSignature`.
-- No inventory is decremented on payment; stock levels remain manually managed from `/admin/products`, same as
-  before.
-- Only Billplz is wired up. The code is isolated to `lib/billplz/`, `lib/actions/checkout.ts`, and the
-  `/api/webhooks/billplz` route, so swapping or adding another gateway later doesn't touch the cart/order schema.
+Checkout takes payment by **DuitNow QR**, **Touch 'n Go eWallet QR** or **bank transfer**. There is no payment
+gateway: set the QR images and bank details in `/admin/storefront`, and until they are saved the customer is told
+the details will be sent on WhatsApp. Every order starts as `PENDING`; check your banking/eWallet app, then press
+**Mark as Paid** in `/admin/payments` (or on the dashboard) once the money arrives. Prices and the delivery charge
+(by postcode, `lib/delivery-zones.ts`) are always recalculated on the server.

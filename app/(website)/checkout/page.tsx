@@ -1,6 +1,5 @@
 import { SectionHeading } from "@/components/shared/section-heading";
 import { CheckoutForm } from "@/components/website/checkout-form";
-import { isBillplzConfigured } from "@/lib/billplz";
 import { getContactContent, getSiteSettings } from "@/lib/db/queries";
 import { buildMetadata } from "@/lib/seo";
 
@@ -15,11 +14,10 @@ export default async function CheckoutPage() {
     duitnow_qr: site.paymentDuitnowQrImage,
     bank_transfer: site.paymentBankDetails,
   };
-  const billplzEnabled = isBillplzConfigured();
   return (
     <div className="container-kflore page-section flex flex-col gap-10">
       <SectionHeading eyebrow="CHECKOUT" title="Complete your order" align="left" />
-      <CheckoutForm whatsappNumber={whatsappNumber} billplzEnabled={billplzEnabled} manualMethods={manualMethods} />
+      <CheckoutForm whatsappNumber={whatsappNumber} manualMethods={manualMethods} />
     </div>
   );
 }

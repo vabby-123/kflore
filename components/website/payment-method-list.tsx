@@ -47,7 +47,7 @@ export function PaymentMethodList({
                   <span className="text-xs text-taupe">{METHOD_DESCRIPTIONS[m]}</span>
                 </span>
               </label>
-              {active && m !== "billplz" && (
+              {active && (
                 <div className="border-t border-taupe/15 bg-ivory px-4 py-4">
                   <PaymentInstructions method={m} amount={amount} manualMethods={manualMethods} />
                 </div>

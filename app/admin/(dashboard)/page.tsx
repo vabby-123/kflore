@@ -65,7 +65,7 @@ export default async function AdminDashboardPage() {
     db
       .select()
       .from(orders)
-      .where(and(eq(orders.paymentStatus, "PENDING"), ne(orders.paymentProvider, "billplz"), ne(orders.status, "CANCELLED")))
+      .where(and(eq(orders.paymentStatus, "PENDING"), ne(orders.status, "CANCELLED")))
       .orderBy(desc(orders.createdAt))
       .limit(8),
     db.select({ n: count() }).from(orders).where(eq(orders.status, "NEW")),
