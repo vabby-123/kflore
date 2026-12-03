@@ -82,6 +82,8 @@ export function buildCartOrderMessage(params: {
   cardMessage?: string;
   discountCode?: string;
   discountAmount?: number;
+  deliveryFee?: number;
+  deliveryAreaLabel?: string;
 }): string {
   const lines = ["KFLORÉ ORDER ENQUIRY", ""];
   for (const item of params.items) {
@@ -90,9 +92,13 @@ export function buildCartOrderMessage(params: {
     lines.push(`RM ${(item.price * item.quantity).toFixed(2)}`, "");
   }
   lines.push(`Subtotal: RM ${params.subtotal.toFixed(2)}`);
-  if (params.discountCode && params.discountAmount) {
-    lines.push(`Discount (${params.discountCode}): -RM ${params.discountAmount.toFixed(2)}`);
-    lines.push(`Total: RM ${(params.subtotal - params.discountAmount).toFixed(2)}`);
+  const discount = params.discountCode && params.discountAmount ? params.discountAmount : 0;
+  if (discount) lines.push(`Discount (${params.discountCode}): -RM ${discount.toFixed(2)}`);
+  if (params.deliveryFee !== undefined) {
+    lines.push(`Delivery${params.deliveryAreaLabel ? ` (${params.deliveryAreaLabel})` : ""}: RM ${params.deliveryFee.toFixed(2)}`);
+  }
+  if (discount || params.deliveryFee !== undefined) {
+    lines.push(`Total: RM ${(params.subtotal - discount + (params.deliveryFee ?? 0)).toFixed(2)}`);
   }
   lines.push("");
   lines.push(`Delivery date: ${params.deliveryDate ? formatDeliveryDate(params.deliveryDate) : "[Please advise]"}`);

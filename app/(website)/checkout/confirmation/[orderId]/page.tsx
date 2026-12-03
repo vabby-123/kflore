@@ -122,6 +122,28 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               <span className="text-soft-black">{formatPriceMYR((parseFloat(item.price) * item.quantity).toFixed(2))}</span>
             </div>
           ))}
+          {(() => {
+            // Delivery charge = total − items + discount (the order stores the total payable).
+            const items = order.items.reduce((sum, i) => sum + parseFloat(i.price) * i.quantity, 0);
+            const discount = parseFloat(order.discountAmount ?? "0");
+            const fee = Math.round((parseFloat(order.subtotal) - items + discount) * 100) / 100;
+            return (
+              <>
+                {discount > 0 && (
+                  <div className="flex items-center justify-between py-3 text-sm text-green-700">
+                    <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
+                    <span>-{formatPriceMYR(discount)}</span>
+                  </div>
+                )}
+                {fee > 0 && (
+                  <div className="flex items-center justify-between py-3 text-sm">
+                    <span>Delivery{order.deliveryArea ? ` · ${order.deliveryArea.split(" · ")[0]}` : ""}</span>
+                    <span>{formatPriceMYR(fee)}</span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
           <div className="flex items-center justify-between py-3 text-sm font-medium">
             <span>Total</span>
             <span>{formatPriceMYR(order.subtotal)}</span>

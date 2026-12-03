@@ -63,6 +63,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
   const waUrl = customerWhatsAppUrl(order.phone);
   const itemsTotal = items.reduce((s, i) => s + parseFloat(i.price) * i.quantity, 0);
   const discount = parseFloat(order.discountAmount ?? "0");
+  const deliveryFee = Math.round((parseFloat(order.subtotal) - itemsTotal + discount) * 100) / 100;
 
   return (
     <div className="flex max-w-4xl flex-col gap-6">
@@ -160,16 +161,24 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
             </li>
           ))}
         </ul>
-        {discount > 0 && (
+        {(discount > 0 || deliveryFee > 0) && (
           <div className="flex flex-col gap-1 border-t border-taupe/20 pt-3 text-sm text-taupe">
             <div className="flex justify-between">
               <span>Items</span>
               <span>{formatPriceMYR(itemsTotal)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
-              <span>− {formatPriceMYR(discount)}</span>
-            </div>
+            {discount > 0 && (
+              <div className="flex justify-between">
+                <span>Discount{order.discountCode ? ` (${order.discountCode})` : ""}</span>
+                <span>− {formatPriceMYR(discount)}</span>
+              </div>
+            )}
+            {deliveryFee > 0 && (
+              <div className="flex justify-between">
+                <span>Delivery{order.deliveryArea ? ` · ${order.deliveryArea.split(" · ")[0]}` : ""}</span>
+                <span>+ {formatPriceMYR(deliveryFee)}</span>
+              </div>
+            )}
           </div>
         )}
         <div className="mt-2 flex items-center justify-between border-t border-taupe/20 pt-4 text-sm font-medium">

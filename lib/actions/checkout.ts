@@ -8,6 +8,7 @@ import { BillplzError, createBill, isBillplzConfigured } from "@/lib/billplz";
 import { SITE_URL } from "@/lib/seo";
 import { logAudit } from "./audit";
 import { evaluateDiscount } from "@/lib/rewards";
+import { describeDelivery, quoteDelivery } from "@/lib/delivery-zones";
 
 export interface CheckoutState {
   success: boolean;
@@ -46,6 +47,8 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
     phone: String(formData.get("phone") || ""),
     email: String(formData.get("email") || ""),
     deliveryAddress: String(formData.get("deliveryAddress") || ""),
+    deliveryPostcode: String(formData.get("deliveryPostcode") || ""),
+    deliveryZone: String(formData.get("deliveryZone") || ""),
     deliveryDate: String(formData.get("deliveryDate") || ""),
     deliveryTimeSlot: String(formData.get("deliveryTimeSlot") || ""),
     cardMessage: String(formData.get("cardMessage") || ""),
@@ -69,6 +72,20 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
   }
   // Manual methods (DuitNow QR, TNG, bank transfer) are always available: when the admin has
   // not saved a QR/bank detail yet, the customer is told we'll send the details over WhatsApp.
+
+  // Delivery charge comes from the postcode table, recalculated here rather than trusted from the browser.
+  const delivery = quoteDelivery(data.deliveryPostcode, data.deliveryZone);
+  if (!delivery.matches.length) {
+    return {
+      success: false,
+      message: "We don't deliver to this postcode through the website yet. Please order via WhatsApp and we'll arrange delivery with you.",
+      fieldErrors: { deliveryPostcode: ["Outside our delivery areas. Please order via WhatsApp."] },
+    };
+  }
+  if (!delivery.zone) {
+    return { success: false, message: "Please choose your delivery area.", fieldErrors: { deliveryZone: ["Please choose your area."] } };
+  }
+  const deliveryFee = delivery.zone.fee;
 
   // Re-price every line from the database (ignore whatever the client thought the price was).
   const productIds = [...new Set(data.items.map((i) => i.productId))];
@@ -119,7 +136,8 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
     discountAmount = d.amount;
     discountCode = d.code;
   }
-  const payable = subtotal - discountAmount;
+  // Discounts apply to the flowers only; the delivery charge is added on top.
+  const payable = subtotal - discountAmount + deliveryFee;
 
   // Recipient details are kept in the order notes, which the admin order page already shows.
   const notes = [
@@ -138,6 +156,9 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
       phone: data.phone,
       email: data.email || null,
       deliveryAddress: data.deliveryAddress,
+      // The order keeps the area, postcode and charge as text; the admin works out the fee from
+      // total − items + discount, so no extra column is needed.
+      deliveryArea: describeDelivery(delivery.zone, delivery.postcode),
       deliveryDate: dateOrNull(data.deliveryDate ?? ""),
       deliveryTimeSlot: data.deliveryTimeSlot || null,
       cardMessage: data.cardMessage || null,
