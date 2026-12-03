@@ -1,3 +1,4 @@
+import { DEFAULT_PAYMENT_DETAILS } from "@/lib/payments";
 import { cache } from "react";
 import { and, asc, count, desc, eq, gt, ilike, inArray, isNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
 import { db } from "./index";
@@ -135,7 +136,6 @@ const FALLBACK_SITE: typeof siteSettings.$inferSelect = {
   featuredHeading: "Elegance in Bloom",
   paymentTngQrImage: null,
   paymentDuitnowQrImage: null,
-  paymentMaybankQrImage: null,
   paymentBankDetails: null,
   updatedAt: new Date(0),
 };
@@ -184,16 +184,23 @@ export const getContactContent = cache(() =>
   )
 );
 
-export const getSiteSettings = cache(() =>
-  buildSafe(
+export const getSiteSettings = cache(async () => {
+  const site = await buildSafe(
     () =>
       readSingleton(
         () => db.select().from(siteSettings).where(eq(siteSettings.id, "site")),
         () => db.insert(siteSettings).values({ id: "site" }).onConflictDoNothing()
       ),
     FALLBACK_SITE
-  )
-);
+  );
+  // Payment details nobody has saved yet fall back to the shop's own QR codes and bank account.
+  return {
+    ...site,
+    paymentDuitnowQrImage: site.paymentDuitnowQrImage || DEFAULT_PAYMENT_DETAILS.duitnowQrImage,
+    paymentTngQrImage: site.paymentTngQrImage || DEFAULT_PAYMENT_DETAILS.tngQrImage,
+    paymentBankDetails: site.paymentBankDetails || DEFAULT_PAYMENT_DETAILS.bankDetails,
+  };
+});
 
 export async function getHomepageSections(): Promise<Record<HomepageSectionKey, { enabled: boolean; sortOrder: number }>> {
   const rows = await db.select().from(homepageSections);

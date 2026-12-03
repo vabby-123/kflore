@@ -85,10 +85,10 @@ export function StorefrontForm({
 
       <Panel
         title="Payment methods"
-        description="Checkout always offers WhatsApp ordering. Upload a QR code or fill in bank details to also offer that method at checkout — leave blank and checkout will tell the customer we'll WhatsApp them the details after they place the order. These are manual methods: the customer pays on their own device, then you confirm the payment arrived from Admin → Payments."
+        description="Customers pay by DuitNow QR, Touch 'n Go eWallet QR or bank transfer. Your Keshwini Florist QR codes and Hong Leong Bank account are filled in already; upload a new image or edit the text to change them. After a customer pays, check your banking app and press Mark as Paid under Orders & Payments."
       >
         <div className="grid gap-6 sm:grid-cols-2">
-          <ImageField name="paymentTngQrImage" label="Touch 'n Go eWallet QR" initial={initial.paymentTngQrImage} hint="Export your static TNG QR code as an image." />
+          <ImageField name="paymentTngQrImage" label="Touch 'n Go eWallet QR" initial={initial.paymentTngQrImage} hint="Your static TNG eWallet QR code." />
           <ImageField name="paymentDuitnowQrImage" label="DuitNow QR" initial={initial.paymentDuitnowQrImage} />
         </div>
         <Field label="Bank transfer details" htmlFor="paymentBankDetails" hint="Shown as-is at checkout, e.g. bank name, account number, account holder name." error={err("paymentBankDetails")}>

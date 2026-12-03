@@ -43,6 +43,13 @@
       "when": 1795415843227,
       "tag": "0005_rewards_and_discounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796290836854,
+      "tag": "0006_quick_falcon",
+      "breakpoints": true
     }
   ]
 }

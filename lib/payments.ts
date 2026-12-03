@@ -12,6 +12,17 @@ export const METHOD_DESCRIPTIONS: Record<PaymentMethod, string> = {
   bank_transfer: "Transfer directly to our bank account.",
 };
 
+/**
+ * KFLORÉ's own payment details, bundled with the site in /public/images/payments. They are used
+ * whenever nothing has been saved under Admin → Storefront, so checkout always has them, even on
+ * a fresh database. Saving different details in the admin replaces them.
+ */
+export const DEFAULT_PAYMENT_DETAILS = {
+  duitnowQrImage: "/images/payments/duitnow-qr.jpg",
+  tngQrImage: "/images/payments/tng-qr.jpg",
+  bankDetails: ["Hong Leong Bank", "Account name: KESHWINI FLORIST", "Account number: 05600389298"].join("\n"),
+} as const;
+
 /** What the shop has saved under Admin → Storefront: QR image URLs and the bank details text. */
 export interface ManualMethods {
   tng_qr: string | null;

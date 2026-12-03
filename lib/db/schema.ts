@@ -407,7 +407,6 @@ export const siteSettings = pgTable("site_settings", {
   // ---- Manual payment methods (checkout always offers these — no gateway account needed) ----
   paymentTngQrImage: text("payment_tng_qr_image"),
   paymentDuitnowQrImage: text("payment_duitnow_qr_image"),
-  paymentMaybankQrImage: text("payment_maybank_qr_image"),
   /** Free text: bank name, account number, account holder name. Shown as-is at checkout. */
   paymentBankDetails: text("payment_bank_details"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

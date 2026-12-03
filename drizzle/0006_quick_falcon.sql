@@ -1,0 +1,1 @@
+ALTER TABLE "site_settings" DROP COLUMN "payment_maybank_qr_image";
