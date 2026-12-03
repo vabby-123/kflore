@@ -128,10 +128,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               {manualMethod && (
                 <section className="flex flex-col gap-4 border-b border-taupe/20 pb-8">
                   <h2 className="font-serif-display text-lg text-soft-black">Payment information</h2>
-                  <PaymentInstructions method={manualMethod} amount={order.subtotal} manualMethods={manualMethods} />
-                  <p className="text-xs text-taupe">
-                    Payment reference: <span className="font-medium text-soft-black">{reference}</span>
-                  </p>
+                  <PaymentInstructions method={manualMethod} amount={order.subtotal} manualMethods={manualMethods} reference={reference} />
                 </section>
               )}
 
@@ -144,18 +141,26 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             </>
           )}
 
-          {!pickup && !cancelled && (
-            <section className="flex flex-col gap-1 border-t border-taupe/20 pt-6 text-sm">
-              <h2 className="mb-1 text-sm font-medium uppercase tracking-label text-soft-black">Delivery</h2>
-              {order.deliveryAddress && <span className="whitespace-pre-line text-soft-black">{order.deliveryAddress}</span>}
-              {day && (
-                <span className="text-taupe">
-                  {day}
-                  {order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}
-                </span>
-              )}
-            </section>
-          )}
+          <section className="grid gap-6 border-t border-taupe/20 pt-6 text-sm sm:grid-cols-2">
+            {!pickup && (
+              <div className="flex flex-col gap-0.5">
+                <h2 className="mb-1 font-medium text-soft-black">Shipping address</h2>
+                {order.deliveryAddress && <span className="whitespace-pre-line text-taupe">{order.deliveryAddress}</span>}
+                {day && (
+                  <span className="mt-1 text-soft-black">
+                    {day}
+                    {order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}
+                  </span>
+                )}
+              </div>
+            )}
+            <div className="flex flex-col gap-0.5">
+              <h2 className="mb-1 font-medium text-soft-black">Customer details</h2>
+              <span className="text-taupe">{order.customerName}</span>
+              {order.phone && <span className="text-taupe">{order.phone}</span>}
+              {order.email && <span className="text-taupe">{order.email}</span>}
+            </div>
+          </section>
 
           <div className="flex flex-wrap gap-3">
             <Link href="/shop" className={buttonVariants({ variant: "secondary" })}>
@@ -213,12 +218,6 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               <span className="whitespace-pre-line italic">{order.cardMessage}</span>
             </div>
           )}
-          <div className="flex flex-col gap-0.5 border-t border-taupe/20 pt-3 text-xs text-taupe">
-            <span className="uppercase tracking-label">Customer</span>
-            <span className="text-soft-black">{order.customerName}</span>
-            {order.phone && <span>{order.phone}</span>}
-            {order.email && <span>{order.email}</span>}
-          </div>
         </aside>
       </div>
     </div>

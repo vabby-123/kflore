@@ -15,7 +15,6 @@ import { createCheckout, type CheckoutState } from "@/lib/actions/checkout";
 import { availableTimeSlots, shopToday, type Fulfillment, type PaymentMethod } from "@/lib/validations/checkout";
 import { CardMessageField } from "@/components/ecommerce/card-message-field";
 import { PaymentMethodList } from "@/components/website/payment-method-list";
-import type { ManualMethods } from "@/lib/payments";
 import { buildCartOrderMessage, formatDeliveryDate } from "@/lib/whatsapp";
 import { evaluateDiscount } from "@/lib/rewards";
 import { formatPriceMYR } from "@/lib/utils";
@@ -25,11 +24,9 @@ const initialState: CheckoutState = { success: false };
 
 export function CheckoutForm({
   whatsappNumber,
-  manualMethods,
   pickup,
 }: {
   whatsappNumber: string;
-  manualMethods: ManualMethods;
   /** Where customers collect self-pickup orders (Admin → Contact). */
   pickup: { shopName: string; address: string | null };
 }) {
@@ -284,7 +281,7 @@ export function CheckoutForm({
           <Textarea id="deliveryNotes" name="deliveryNotes" rows={2} placeholder={isPickup ? "Anything we should know?" : "Gate code, landmark, where to leave it…"} />
         </div>
 
-        <PaymentMethodList methods={availableMethods} selected={method} onSelect={setMethod} amount={payable} manualMethods={manualMethods} />
+        <PaymentMethodList methods={availableMethods} selected={method} onSelect={setMethod} />
 
         {!state.success && state.message && (
           <p className="border border-burgundy/30 bg-burgundy/5 p-4 text-sm text-burgundy">{state.message}</p>
@@ -297,7 +294,7 @@ export function CheckoutForm({
             ? "SELECT A PAYMENT METHOD"
             : pending
             ? "PLACING ORDER…"
-            : `SUBMIT ORDER (${formatPriceMYR(payable)})`}
+            : `PLACE ORDER & PAY (${formatPriceMYR(payable)})`}
         </Button>
 
         <div className="flex items-center gap-3 text-xs uppercase tracking-label text-taupe">

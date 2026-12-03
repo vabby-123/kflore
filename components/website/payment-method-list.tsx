@@ -2,25 +2,23 @@
 
 import { Check } from "lucide-react";
 import { PaymentBadge } from "@/components/ecommerce/payment-badge";
-import { PaymentInstructions } from "@/components/ecommerce/payment-instructions";
-import { METHOD_DESCRIPTIONS, METHOD_LABELS, type ManualMethods } from "@/lib/payments";
+import { METHOD_DESCRIPTIONS, METHOD_LABELS } from "@/lib/payments";
 import { cn } from "@/lib/utils";
 import type { PaymentMethod } from "@/lib/validations/checkout";
 
-/** One row per method; the chosen one gets a green tick and opens its payment instructions. */
+/**
+ * One row per method; the chosen one gets a green tick. The QR code or bank details are shown on the
+ * next page (the order page), after the order is placed, together with the receipt upload.
+ */
 export function PaymentMethodList({
   methods,
   selected,
   onSelect,
-  amount,
-  manualMethods,
 }: {
   methods: PaymentMethod[];
   /** Undefined until the customer picks one. */
   selected?: PaymentMethod;
   onSelect: (method: PaymentMethod) => void;
-  amount: number;
-  manualMethods: ManualMethods;
 }) {
   return (
     <fieldset className="flex flex-col">
@@ -47,15 +45,11 @@ export function PaymentMethodList({
                   <span className="text-xs text-taupe">{METHOD_DESCRIPTIONS[m]}</span>
                 </span>
               </label>
-              {active && (
-                <div className="border-t border-taupe/15 bg-ivory px-4 py-4">
-                  <PaymentInstructions method={m} amount={amount} manualMethods={manualMethods} />
-                </div>
-              )}
             </div>
           );
         })}
       </div>
+      <p className="mt-2 text-xs text-taupe">After you place your order, the next page shows the QR code or bank details to pay, and where to upload your receipt.</p>
     </fieldset>
   );
 }

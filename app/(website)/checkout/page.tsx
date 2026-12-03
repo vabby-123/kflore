@@ -1,23 +1,18 @@
 import { SectionHeading } from "@/components/shared/section-heading";
 import { CheckoutForm } from "@/components/website/checkout-form";
-import { getContactContent, getSiteSettings } from "@/lib/db/queries";
+import { getContactContent } from "@/lib/db/queries";
 import { buildMetadata } from "@/lib/seo";
 
 export const metadata = buildMetadata({ title: "Checkout", description: "Complete your KFLORÉ order.", path: "/checkout" });
 
 export default async function CheckoutPage() {
-  const [contact, site] = await Promise.all([getContactContent(), getSiteSettings()]);
+  const contact = await getContactContent();
   const whatsappNumber = contact.whatsapp || process.env.WHATSAPP_NUMBER || "601160515983";
 
-  const manualMethods = {
-    tng_qr: site.paymentTngQrImage,
-    duitnow_qr: site.paymentDuitnowQrImage,
-    bank_transfer: site.paymentBankDetails,
-  };
   return (
     <div className="container-kflore page-section flex flex-col gap-10">
       <SectionHeading eyebrow="CHECKOUT" title="Complete your order" align="left" />
-      <CheckoutForm whatsappNumber={whatsappNumber} manualMethods={manualMethods} pickup={{ shopName: contact.businessName || "KFLORÉ", address: contact.address }} />
+      <CheckoutForm whatsappNumber={whatsappNumber} pickup={{ shopName: contact.businessName || "KFLORÉ", address: contact.address }} />
     </div>
   );
 }
