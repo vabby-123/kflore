@@ -50,7 +50,7 @@ export function AnnouncementCarousel({ message, href }: { message: string; href?
 
   return (
     <div
-      className="relative mx-auto flex h-9 max-w-2xl items-center"
+      className="relative mx-auto flex h-8 max-w-2xl items-center"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}

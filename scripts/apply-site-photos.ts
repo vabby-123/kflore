@@ -41,7 +41,35 @@ const HERO: Record<string, { file: string; overlay: number }> = {
   "Make their day bloom.": { file: "hero-3", overlay: 50 },
 };
 
+/** Extra colourful slides, added after the first three (matched by title, so re-running never duplicates). */
+const EXTRA_HERO = [
+  {
+    eyebrow: "KFLORÉ / IN FULL COLOUR",
+    title: "Colour that makes a statement.",
+    subtitle: "Bold, vibrant bouquets for the moments that deserve more.",
+    file: "hero-4",
+    primaryCtaLabel: "BOLD & VIBRANT",
+    primaryCtaHref: "/collections/bold-vibrant",
+    textPosition: "right",
+    overlayOpacity: 50,
+    sortOrder: 3,
+  },
+  {
+    eyebrow: "KFLORÉ / GRADUATIONS",
+    title: "Celebrate the graduate.",
+    subtitle: "Bright, joyful bouquets to mark the milestone.",
+    file: "hero-5",
+    primaryCtaLabel: "GRADUATION BOUQUETS",
+    primaryCtaHref: "/collections/graduation-bouquets",
+    textPosition: "center",
+    overlayOpacity: 50,
+    sortOrder: 4,
+  },
+];
+
+/** "Our story": the outside picture is the homepage teaser, the inside picture is the About page. */
 const ABOUT_IMAGE = "/images/site/about-story.jpg";
+const ABOUT_PAGE_IMAGE = "/images/photos/our-story-bouquet.jpg";
 
 async function main() {
   // Products
@@ -76,8 +104,19 @@ async function main() {
     heroes += rows.length;
   }
 
-  // Our story picture and wording
-  await db.update(aboutPage).set({ image: ABOUT_IMAGE, updatedAt: new Date() }).where(eq(aboutPage.id, "about"));
+  for (const s of EXTRA_HERO) {
+    const { file, ...slide } = s;
+    const fields = { ...slide, image: `/images/site/${file}.jpg`, mobileImage: `/images/site/${file}-m.jpg`, active: true };
+    const [existing] = await db.select({ id: heroSlides.id }).from(heroSlides).where(eq(heroSlides.title, s.title));
+    if (existing) await db.update(heroSlides).set({ ...fields, updatedAt: new Date() }).where(eq(heroSlides.id, existing.id));
+    else {
+      await db.insert(heroSlides).values(fields);
+      heroes++;
+    }
+  }
+
+  // Our story pictures and wording
+  await db.update(aboutPage).set({ image: ABOUT_PAGE_IMAGE, updatedAt: new Date() }).where(eq(aboutPage.id, "about"));
   const [home] = await db.select().from(homepage).where(eq(homepage.id, "homepage"));
   if (home) {
     await db

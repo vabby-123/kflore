@@ -66,7 +66,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       />
 
       <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
-        <div className="lg:sticky lg:top-40 lg:self-start">
+        <div className="lg:sticky lg:top-32 lg:self-start">
           <ProductGallery images={product.images} productName={product.name} />
         </div>
 
