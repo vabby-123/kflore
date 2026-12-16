@@ -27,7 +27,7 @@ export default async function HomePage() {
   const whatsappNumber = contact.whatsapp || process.env.WHATSAPP_NUMBER || "601160515983";
 
   // Admin picks which collections are featured; if none are, fall back to the first few published ones.
-  const mosaic = data.featuredCollections.length > 0 ? data.featuredCollections : (await getPublishedCollections()).slice(0, 6);
+  const mosaic = data.featuredCollections.length > 0 ? data.featuredCollections : (await getPublishedCollections()).slice(0, 8);
 
   const panels = [
     { id: "best", label: "Bestsellers", products: bestSellers },

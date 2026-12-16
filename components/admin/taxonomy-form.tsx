@@ -109,7 +109,7 @@ export function TaxonomyForm({
             </datalist>
           </Field>
           <Checkbox name="featured" label="Feature on the homepage" defaultChecked={initial?.featured} />
-          <Field label="Homepage position" htmlFor="homepagePosition" hint="1 is the large tile at top-left. Only the first six featured collections are shown.">
+          <Field label="Homepage position" htmlFor="homepagePosition" hint="1 is the large tile at top-left. Only the first eight featured collections are shown.">
             <Input id="homepagePosition" name="homepagePosition" type="number" min={1} defaultValue={initial?.homepagePosition ?? ""} className="max-w-32" />
           </Field>
         </Panel>

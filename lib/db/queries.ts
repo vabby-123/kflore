@@ -587,7 +587,7 @@ export async function getHomepageData() {
       getDeliveryContent(),
       getContactContent(),
       buildSafe(() => getActiveSignaturePick(), null),
-      buildSafe(() => getFeaturedCollections(6), []),
+      buildSafe(() => getFeaturedCollections(8), []),
       getLatestJournalArticles(3),
       buildSafe(
         () =>

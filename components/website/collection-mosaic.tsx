@@ -11,7 +11,7 @@ interface MosaicCollection {
 }
 
 // Column spans per tile on desktop: rows alternate large|medium and medium|large.
-const SPANS = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5"];
+const SPANS = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7", "lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7"];
 
 /**
  * Editorial, deliberately asymmetric collection lookbook.
@@ -20,7 +20,7 @@ const SPANS = ["lg:col-span-7", "lg:col-span-5", "lg:col-span-5", "lg:col-span-7
  */
 export function CollectionMosaic({ collections }: { collections: MosaicCollection[] }) {
   if (collections.length === 0) return null;
-  const tiles = collections.slice(0, 6);
+  const tiles = collections.slice(0, SPANS.length);
 
   return (
     <section aria-labelledby="collections-heading" className="section-lg">
