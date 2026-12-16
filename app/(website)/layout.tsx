@@ -22,8 +22,11 @@ export default async function WebsiteLayout({ children }: { children: React.Reac
     <CartProvider>
       {/* Observed by <HeaderScrollState/> to flip the header from transparent to solid. */}
       <div id="header-sentinel" aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-10" />
-      <AnnouncementBar site={site} />
-      <SiteHeader whatsappNumber={whatsappNumber} collections={navCollections} />
+      {/* The announcement messages and the header stay pinned together while the page scrolls. */}
+      <div className="sticky top-0 z-40">
+        <AnnouncementBar site={site} />
+        <SiteHeader whatsappNumber={whatsappNumber} collections={navCollections} />
+      </div>
       <main className="flex-1">{children}</main>
       <EngagementWidgets whatsappNumber={whatsappNumber} />
       <Footer contact={contact} site={site} whatsappNumber={whatsappNumber} collections={navCollections} />

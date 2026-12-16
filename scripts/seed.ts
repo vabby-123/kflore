@@ -303,7 +303,7 @@ async function main() {
   // ---------- CMS singletons ----------
   await db
     .insert(homepage)
-    .values({ id: "homepage", aboutHeading: "Flowers with feeling.", aboutImage: "/images/photos/our-story-bouquet.jpg", aboutExcerpt: "KFLORÉ is a family florist bringing thoughtful, handcrafted arrangements to every occasion." })
+    .values({ id: "homepage", aboutHeading: "Flowers with feeling.", aboutImage: "/images/photos/our-story-bouquet.jpg", aboutExcerpt: "KFLORÉ is a family legacy bringing thoughtful, handcrafted arrangements to every occasion." })
     .onConflictDoNothing();
 
   await db

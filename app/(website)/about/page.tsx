@@ -9,7 +9,7 @@ export const revalidate = 300;
 
 export const metadata = buildMetadata({
   title: "About KFLORÉ",
-  description: "The story behind KFLORÉ — a family florist crafting timeless floral expressions.",
+  description: "The story behind KFLORÉ — a family legacy crafting timeless floral expressions.",
   path: "/about",
 });
 
@@ -21,7 +21,7 @@ export default async function AboutPage() {
       <section className="container-kflore section grid gap-12 md:grid-cols-2 md:items-center">
         <div className="relative aspect-[4/5] overflow-hidden">
           <Image
-            src={about.image || "/images/placeholders/about-story.svg"}
+            src={about.image || "/images/site/about-story.jpg"}
             alt="KFLORÉ floral craftsmanship"
             fill
             sizes="(min-width: 768px) 50vw, 100vw"
@@ -32,7 +32,7 @@ export default async function AboutPage() {
           <SectionHeading title="The KFlore" align="left" />
           {about.familyFlorist && (
             <p className="text-sm leading-relaxed text-taupe md:text-base">
-              KFLORÉ is a family-run florist, built on a shared passion for creating beautiful floral arrangements.
+              KFLORÉ is a family legacy, built on a shared passion for creating beautiful floral arrangements.
             </p>
           )}
           {about.yearsOfExperience ? (
@@ -42,7 +42,7 @@ export default async function AboutPage() {
           ) : null}
           {about.story && <p className="whitespace-pre-line text-sm leading-relaxed text-soft-black md:text-base">{about.story}</p>}
           <p className="font-serif-display text-xl italic text-burgundy">K FLORÉ — Every Petal Tells a Story</p>
-          {about.founderName && <p className="text-sm text-taupe">— {about.founderName}, Founder</p>}
+          {about.founderName && <p className="text-sm text-taupe">— {about.founderName}, CEO</p>}
         </div>
       </section>
 

@@ -18,7 +18,7 @@ export function AnnouncementCarousel({ message, href }: { message: string; href?
   const [paused, setPaused] = React.useState(false);
 
   const slides: React.ReactNode[] = [
-    <>Kindly order by 1:00PM for same-day delivery 🚚</>,
+    <>Order by 1:00PM for same-day delivery 🚚</>,
     <>
       🎁 10% off your first order! T&amp;C apply.{" "}
       <button

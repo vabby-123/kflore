@@ -24,11 +24,11 @@ export function AboutForm({ initial }: { initial: AboutPage }) {
 
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" name="familyFlorist" defaultChecked={initial.familyFlorist} className="h-4 w-4 accent-[#5A1725]" />
-        We are a family florist
+        We are a family legacy
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="founderName">Founder Name</Label>
+        <Label htmlFor="founderName">CEO Name</Label>
         <Input id="founderName" name="founderName" defaultValue={initial.founderName ?? ""} />
       </div>
 

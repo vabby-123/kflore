@@ -60,7 +60,7 @@ export default async function HomePage() {
         key="about"
         heading={home.aboutHeading}
         excerpt={home.aboutExcerpt}
-        image={home.aboutImage || "/images/placeholders/about-story.svg"}
+        image={home.aboutImage || "/images/site/about-story.jpg"}
       />
     ),
     delivery: (

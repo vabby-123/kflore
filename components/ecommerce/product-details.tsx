@@ -120,7 +120,7 @@ export function ProductDetails({
       <Section title="Delivery information">
         <ul className={bulletList}>
           <li>Delivery area: {delivery.areas}</li>
-          <li>For same-day delivery, kindly order by 1:00PM</li>
+          <li>For same-day delivery, order by 1:00PM</li>
           <li>Delivery times: morning 10am – 12pm, afternoon 2pm – 5pm, evening 6pm – 8pm (no morning slot for same-day orders)</li>
           <li>Sending a surprise? Tick the surprise delivery option at checkout</li>
           {delivery.orderCutOffTime && <li>Order cut-off: {delivery.orderCutOffTime}</li>}
