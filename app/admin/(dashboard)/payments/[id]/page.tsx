@@ -69,7 +69,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
   const pickup = order.fulfillment === "pickup";
   // Ready-to-send WhatsApp message with the order details, for staff to send in one tap.
   const waMessage = [
-    `Hi ${order.customerName.split(" ")[0]}, thank you for your KFLORÉ order #${orderRef(order.id)}.`,
+    `Hi ${order.customerName.split(" ")[0]}, thank you for your KFLORÉ order #${orderRef(order)}.`,
     "",
     ...items.map((i) => `${i.quantity} x ${i.name}${i.variant ? ` (${i.variant})` : ""}`),
     `Total: ${formatPriceMYR(order.subtotal)}`,
@@ -97,7 +97,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-serif-display text-2xl text-soft-black">Order #{orderRef(order.id)}</h1>
+          <h1 className="font-serif-display text-2xl text-soft-black">Order #{orderRef(order)}</h1>
           <p className="text-sm text-taupe">Placed {formatDateTimeMYT(order.createdAt)}</p>
         </div>
         <div className="flex items-center gap-3">
@@ -125,10 +125,9 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
         <div className="flex flex-col gap-3 border border-taupe/15 bg-white p-6">
           <h2 className="font-serif-display text-lg text-soft-black">Customer paid only part?</h2>
           <p className="text-sm text-taupe">
-            Enter the amount that actually arrived (e.g. 50 of {formatPriceMYR(total)}). The order stays pending, and the customer is emailed that {formatPriceMYR(balance)} is still to pay.
-            When the recorded payments reach the full amount the order is accepted automatically. Then press &ldquo;Send order details on WhatsApp&rdquo; to tell them there too.
+            When a customer uploads a receipt for less than the full amount, the order is marked part paid and they are emailed the balance automatically, with no approval from you. Use this box to correct the total that really arrived in your account (e.g. 50 of {formatPriceMYR(total)}). If it reaches the full amount, the order is accepted. Then press &ldquo;Send order details on WhatsApp&rdquo; to tell them there too.
           </p>
-          <RecordPaymentForm id={order.id} balance={balance} />
+          <RecordPaymentForm id={order.id} total={total} paid={paidSoFar} />
         </div>
       )}
 
@@ -162,7 +161,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           {order.receiptFile ? (
             <>
               <p className="text-sm text-taupe">
-                {order.receiptUploadedAt ? `Uploaded by the customer ${formatDateTimeMYT(order.receiptUploadedAt)}.` : "Earlier receipt (for the part payment already recorded). Waiting for the customer's new receipt."} Check the amount ({formatPriceMYR(balance || total)}) and reference #{orderRef(order.id)} against your bank or eWallet app before marking it paid.
+                {order.receiptUploadedAt ? `Uploaded by the customer ${formatDateTimeMYT(order.receiptUploadedAt)}.` : "Earlier receipt (for the part payment already recorded). Waiting for the customer's new receipt."} {order.receiptAmount ? ` The customer says they paid ${formatPriceMYR(order.receiptAmount)}.` : ""} Check the amount ({formatPriceMYR(balance || total)}) and reference #{orderRef(order)} against your bank or eWallet app before marking it paid.
               </p>
               {order.receiptFile.endsWith(".pdf") ? (
                 <a href={`/api/admin/receipts/${order.id}`} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit border border-burgundy px-3 py-2 text-xs uppercase tracking-label text-burgundy">
@@ -233,7 +232,6 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           {items.map((item) => (
             <li key={item.id} className="flex items-center justify-between py-3 text-sm">
               <span>
-                <span className="mr-1.5 text-taupe">{items.indexOf(item) + 1}.</span>
                 {item.quantity} × {item.name}
                 {item.variant && <span className="text-taupe"> ({item.variant})</span>}
               </span>
@@ -297,7 +295,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
               {otherOrders.map((o) => (
                 <li key={o.id} className="flex items-center justify-between py-2.5">
                   <Link href={`/admin/payments/${o.id}`} className="focus-ring hover:text-burgundy">
-                    #{orderRef(o.id)} · {formatDateTimeMYT(o.createdAt)}
+                    #{orderRef(o)} · {formatDateTimeMYT(o.createdAt)}
                   </Link>
                   <span className="flex items-center gap-2">
                     {formatPriceMYR(o.subtotal)}

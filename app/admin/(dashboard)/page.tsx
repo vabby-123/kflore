@@ -184,7 +184,7 @@ export default async function AdminDashboardPage() {
                       {o.customerName} · {formatPriceMYR(o.subtotal)}
                     </span>
                     <span className="text-xs text-taupe">
-                      #{orderRef(o.id)} · {ORDER_METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider} · {formatDateTimeMYT(o.createdAt)}
+                      #{orderRef(o)} · {ORDER_METHOD_LABELS[o.paymentProvider ?? ""] ?? o.paymentProvider} · {formatDateTimeMYT(o.createdAt)}
                     </span>
                     {o.receiptUploadedAt ? (
                       <span className="text-xs font-medium text-green-700">Receipt uploaded, check and confirm</span>
@@ -232,7 +232,7 @@ export default async function AdminDashboardPage() {
                       {o.customerName} · {formatPriceMYR(o.subtotal)}
                     </span>
                     <span className="text-xs text-taupe">
-                      #{orderRef(o.id)} · {formatDateTimeMYT(o.createdAt)}
+                      #{orderRef(o)} · {formatDateTimeMYT(o.createdAt)}
                       {o.deliveryDate ? ` · deliver ${formatDeliveryDay(o.deliveryDate)}` : ""}
                     </span>
                   </Link>

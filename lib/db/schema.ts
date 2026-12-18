@@ -6,6 +6,7 @@ import {
   boolean,
   integer,
   numeric,
+  serial,
   timestamp,
   uniqueIndex,
   index,
@@ -188,6 +189,8 @@ export const enquiries = pgTable("enquiries", {
 
 export const orders = pgTable("orders", {
   id: id(),
+  /** The 7-digit order number customers and staff see (#1000123). Starts at 1000001. */
+  orderNumber: serial("order_number").notNull().unique(),
   enquiryId: text("enquiry_id").references(() => enquiries.id),
   customerName: text("customer_name").notNull(),
   phone: text("phone"),
@@ -221,6 +224,8 @@ export const orders = pgTable("orders", {
   providerUrl: text("provider_url"),
   paidAt: timestamp("paid_at"),
   /** RM received so far, confirmed by the shop. Less than `subtotal` = part-paid: the order stays pending until the balance arrives. */
+  /** RM the customer said they paid in their latest receipt upload (unverified). */
+  receiptAmount: numeric("receipt_amount", { precision: 10, scale: 2 }),
   amountPaid: numeric("amount_paid", { precision: 10, scale: 2 }).notNull().default("0"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),

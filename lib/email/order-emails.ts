@@ -35,7 +35,7 @@ function dateLabel(d: Date | null) {
 
 function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kind: Kind) {
   const { order, items, contact, site } = data;
-  const ref = orderReference(order.id);
+  const ref = orderReference(order);
   const pickup = isPickup(order);
   const totals = orderTotals(order, items);
   const link = `${SITE_URL}/checkout/confirmation/${order.id}`;
@@ -44,8 +44,8 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
 
   const itemRows = items
     .map(
-      (i, n) =>
-        `<tr><td style="padding:8px 0;font-size:14px;border-bottom:1px solid #eee"><span style="color:#8a7f76">${n + 1}.</span> ${i.quantity} × ${e(i.name)}${i.variant ? ` <span style="color:#8a7f76">(${e(i.variant)})</span>` : ""}</td><td style="padding:8px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee">${formatPriceMYR(parseFloat(i.price) * i.quantity)}</td></tr>`
+      (i) =>
+        `<tr><td style="padding:8px 0;font-size:14px;border-bottom:1px solid #eee">${i.quantity > 1 ? `${i.quantity} × ` : ""}${e(i.name)}${i.variant ? ` <span style="color:#8a7f76">(${e(i.variant)})</span>` : ""}</td><td style="padding:8px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee">${formatPriceMYR(parseFloat(i.price) * i.quantity)}</td></tr>`
     )
     .join("");
   const totalRows = [
@@ -121,7 +121,7 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
     </table>
     <table style="width:100%;border-collapse:collapse;margin:8px 0">${itemRows}${totalRows}</table>
     ${paymentBlock}
-    <p style="font-size:13px;color:#8a7f76;margin-top:28px">Questions? Reply to this email or WhatsApp us${contact.whatsapp ? ` at +${e(contact.whatsapp)}` : ""}. <a href="${link}" style="color:#5a1725">View your order</a>.</p>
+    <p style="font-size:13px;color:#8a7f76;margin-top:28px">This email is your receipt copy. You can also get it on WhatsApp: open <a href="${link}" style="color:#5a1725">your order page</a> and tap &ldquo;Send a copy of this receipt to my WhatsApp&rdquo;. Questions? Reply to this email or WhatsApp us${contact.whatsapp ? ` at +${e(contact.whatsapp)}` : ""}. <a href="${link}" style="color:#5a1725">View your order</a>.</p>
   </div></body></html>`;
 }
 
@@ -130,7 +130,7 @@ export async function sendOrderPlacedEmails(orderId: string) {
   try {
     const data = await loadOrder(orderId);
     if (!data) return;
-    const ref = orderReference(orderId);
+    const ref = orderReference(data.order);
     const html = buildHtml(data, "placed");
     const jobs: Promise<unknown>[] = [];
     if (data.order.email) {
@@ -159,7 +159,7 @@ export async function sendPaymentConfirmedEmail(orderId: string) {
     if (!data?.order.email) return;
     await sendEmail({
       to: data.order.email,
-      subject: `Payment received · KFLORÉ order #${orderReference(orderId)} confirmed`,
+      subject: `Payment received · KFLORÉ order #${orderReference(data.order)} confirmed`,
       html: buildHtml(data, "paid"),
       replyTo: data.contact.email || undefined,
     });
@@ -175,11 +175,11 @@ export async function sendReceiptUploadedNotification(orderId: string) {
     if (!data) return;
     const shop = process.env.BUSINESS_EMAIL || data.contact.email;
     if (!shop) return;
-    const ref = orderReference(orderId);
+    const ref = orderReference(data.order);
     await sendEmail({
       to: shop,
       subject: `Receipt uploaded for order #${ref} · ${formatPriceMYR(data.order.subtotal)}`,
-      html: `<p>${e(data.order.customerName)} uploaded a payment receipt for order #${ref} (${formatPriceMYR(data.order.subtotal)}).</p>
+      html: `<p>${e(data.order.customerName)} uploaded a payment receipt for order #${ref}. They say they paid ${formatPriceMYR(data.order.receiptAmount ?? data.order.subtotal)} of ${formatPriceMYR(data.order.subtotal)}.</p>
              <p><a href="${SITE_URL}/admin/payments/${orderId}">Check the receipt and mark the order paid</a></p>`,
     });
   } catch (err) {
@@ -196,7 +196,7 @@ export async function sendPartialPaymentEmail(orderId: string) {
     const balance = Math.round((total - parseFloat(data.order.amountPaid)) * 100) / 100;
     await sendEmail({
       to: data.order.email,
-      subject: `Order #${orderReference(orderId)} pending · ${formatPriceMYR(balance)} still to pay`,
+      subject: `Order #${orderReference(data.order)} pending · ${formatPriceMYR(balance)} still to pay`,
       html: buildHtml(data, "partial"),
       replyTo: data.contact.email || undefined,
     });

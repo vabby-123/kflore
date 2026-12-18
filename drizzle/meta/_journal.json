@@ -64,6 +64,13 @@
       "when": 1797579324773,
       "tag": "0008_order_amount_paid",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797583151916,
+      "tag": "0009_order_number",
+      "breakpoints": true
     }
   ]
 }

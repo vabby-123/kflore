@@ -24,7 +24,7 @@ function OrderCard({ o, showDate }: { o: typeof orders.$inferSelect; showDate?: 
         <Link href={`/admin/payments/${o.id}`} className="focus-ring font-medium text-soft-black hover:text-burgundy">
           {o.fulfillment === "pickup" && <Badge variant="rose" className="mr-2">Pickup {o.pickupCode}</Badge>}
           {showDate && o.deliveryDate ? `${formatDeliveryDay(o.deliveryDate, { weekday: true })} · ` : ""}
-          {o.deliveryTimeSlot || "Any time"} · {o.customerName} <span className="text-xs text-taupe">#{orderRef(o.id)}</span>
+          {o.deliveryTimeSlot || "Any time"} · {o.customerName} <span className="text-xs text-taupe">#{orderRef(o)}</span>
         </Link>
         <span className="whitespace-pre-line text-taupe">{o.fulfillment === "pickup" ? "Customer collects from the shop" : o.deliveryAddress || o.deliveryArea || "No address given"}</span>
         {o.cardMessage && <span className="italic text-soft-black">Card: &ldquo;{o.cardMessage}&rdquo;</span>}

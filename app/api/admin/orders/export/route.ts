@@ -58,7 +58,7 @@ export async function GET(request: Request) {
   ];
   const lines = rows.map((o) =>
     [
-      orderRef(o.id),
+      orderRef(o),
       formatDateTimeMYT(o.createdAt),
       o.customerName,
       o.phone,

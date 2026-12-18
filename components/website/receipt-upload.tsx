@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
  * "Confirm payment" box on the order confirmation page: the customer picks a screenshot or PDF of
  * their payment receipt and submits it. Once uploaded, the shop sees it on the order in the admin.
  */
-export function ReceiptUpload({ orderId, uploadedAt }: { orderId: string; uploadedAt: string | null }) {
+export function ReceiptUpload({ orderId, balance, uploadedAt }: { orderId: string; balance: number; uploadedAt: string | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "uploading" | "done">(uploadedAt ? "done" : "idle");
   const [error, setError] = useState<string | null>(null);
+  const [amount, setAmount] = useState(balance.toFixed(2));
 
   function choose(f: File | null) {
     setError(null);
@@ -27,6 +28,11 @@ export function ReceiptUpload({ orderId, uploadedAt }: { orderId: string; upload
 
   async function submit() {
     if (!file) return;
+    const paid = parseFloat(amount);
+    if (!Number.isFinite(paid) || paid <= 0) {
+      setError("Please enter the amount you paid.");
+      return;
+    }
     if (file.size > 8 * 1024 * 1024) {
       setError("The file is too large. Please upload one under 8 MB.");
       return;
@@ -35,12 +41,14 @@ export function ReceiptUpload({ orderId, uploadedAt }: { orderId: string; upload
     setError(null);
     const body = new FormData();
     body.set("receipt", file);
+    body.set("amount", amount);
     try {
       const res = await fetch(`/api/orders/${orderId}/receipt`, { method: "POST", body });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Upload failed. Please try again.");
-      setStatus("done");
+      setStatus(json.partial ? "idle" : "done");
       setFile(null);
+      setAmount(json.partial ? Number(json.balance).toFixed(2) : amount);
       router.refresh();
     } catch (err) {
       setStatus("idle");
@@ -83,6 +91,18 @@ export function ReceiptUpload({ orderId, uploadedAt }: { orderId: string; upload
               </span>
             )}
           </button>
+          <label className="flex w-full max-w-[12rem] flex-col gap-1 text-xs text-taupe">
+            Amount you paid (RM)
+            <input
+              type="number"
+              inputMode="decimal"
+              min="0.01"
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="focus-ring h-10 border border-taupe/40 bg-white px-3 text-sm text-soft-black"
+            />
+          </label>
           {error && <p className="text-sm text-burgundy">{error}</p>}
           <Button
             type="button"

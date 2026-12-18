@@ -68,6 +68,7 @@ export function orderWhere(f: OrderFilters): SQL | undefined {
       ilike(orders.email, like),
       ilike(orders.phone, like),
       ilike(orders.id, `${f.q.toLowerCase().replace(/[%_\\]/g, "\\$&")}%`),
+      ...(digits.length >= 4 ? [sql`${orders.orderNumber}::text like ${`${digits.replace(/^0+/, "")}%`}`] : []),
       ilike(orders.deliveryAddress, like),
       eq(orders.pickupCode, f.q.trim()),
     ];
@@ -99,8 +100,8 @@ export function orderWhere(f: OrderFilters): SQL | undefined {
 }
 
 /** Order references shown to staff and customers: the first 8 characters of the id. */
-export function orderRef(id: string): string {
-  return id.slice(0, 8).toUpperCase();
+export function orderRef(order: { id: string; orderNumber?: number | null }): string {
+  return order.orderNumber ? String(order.orderNumber) : order.id.slice(0, 8).toUpperCase();
 }
 
 /** Groups orders from the same person: by phone digits (Malaysian 0 / 60 prefixes unified), else by email. */

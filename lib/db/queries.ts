@@ -531,6 +531,7 @@ export async function getOrderForConfirmation(id: string) {
   const [order] = await db
     .select({
       id: orders.id,
+      orderNumber: orders.orderNumber,
       customerName: orders.customerName,
       subtotal: orders.subtotal,
       paymentStatus: orders.paymentStatus,

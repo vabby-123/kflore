@@ -68,7 +68,7 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
             header: "Order",
             render: (o) => (
               <Link href={`/admin/payments/${o.id}`} className="focus-ring flex flex-col hover:text-burgundy">
-                <span className="font-medium">#{orderRef(o.id)}</span>
+                <span className="font-medium">#{orderRef(o)}</span>
                 <span className="text-xs text-taupe">{formatDateTimeMYT(o.createdAt)}</span>
               </Link>
             ),

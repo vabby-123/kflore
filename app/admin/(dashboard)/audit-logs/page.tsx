@@ -6,7 +6,6 @@ import { auditLogs, users } from "@/lib/db/schema";
 import Link from "next/link";
 import { DataTable } from "@/components/admin/data-table";
 import { formatDateTimeMYT } from "@/lib/admin/time";
-import { orderRef } from "@/lib/admin/orders";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +47,7 @@ export default async function AdminAuditLogsPage() {
             render: (r) =>
               r.entity === "order" && r.entityId ? (
                 <Link href={`/admin/payments/${r.entityId}`} className="focus-ring text-burgundy underline underline-offset-4">
-                  order #{orderRef(r.entityId)}
+                  view order
                 </Link>
               ) : (
                 r.entity

@@ -57,25 +57,25 @@ function refreshOrderPages(id: string) {
  * arrived; the order stays PENDING and the customer is told how much is still to pay. Once the
  * recorded total reaches the order total, the order is accepted automatically.
  */
-export async function recordPartialPayment(id: string, amountReceived: number) {
+export async function recordPartialPayment(id: string, totalReceived: number) {
   await requireStaff();
-  if (!Number.isFinite(amountReceived) || amountReceived <= 0) throw new Error("Enter the amount you received, e.g. 50");
+  if (!Number.isFinite(totalReceived) || totalReceived <= 0) throw new Error("Enter the amount you received, e.g. 50");
   const [order] = await db.select({ subtotal: orders.subtotal, amountPaid: orders.amountPaid, paymentStatus: orders.paymentStatus }).from(orders).where(eq(orders.id, id));
   if (!order) throw new Error("Order not found");
   if (order.paymentStatus !== "PENDING") throw new Error("This order is no longer awaiting payment");
 
   const total = parseFloat(order.subtotal);
-  const paid = Math.round((parseFloat(order.amountPaid) + amountReceived) * 100) / 100;
+  const paid = Math.round(totalReceived * 100) / 100;
   if (paid >= total) {
     await settleOrder(id);
     return { settled: true as const };
   }
   await db
     .update(orders)
-    .set({ amountPaid: paid.toFixed(2), receiptUploadedAt: null, updatedAt: new Date() })
+    .set({ amountPaid: paid.toFixed(2), updatedAt: new Date() })
     .where(eq(orders.id, id));
-  await logAudit("part-payment", "order", id, `RM${amountReceived.toFixed(2)} received, RM${paid.toFixed(2)} of RM${total.toFixed(2)}`);
-  await sendPartialPaymentEmail(id);
+  await logAudit("part-payment", "order", id, `RM${paid.toFixed(2)} of RM${total.toFixed(2)} received in total`);
+  if (paid !== parseFloat(order.amountPaid)) await sendPartialPaymentEmail(id);
   refreshOrderPages(id);
   return { settled: false as const, balance: Math.round((total - paid) * 100) / 100 };
 }

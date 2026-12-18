@@ -8,7 +8,7 @@ import { ReceiptUpload } from "@/components/website/receipt-upload";
 import { METHOD_LABELS } from "@/lib/payments";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { formatPriceMYR } from "@/lib/utils";
-import { buildMetadata } from "@/lib/seo";
+import { SITE_URL, buildMetadata } from "@/lib/seo";
 import { isEmailConfigured } from "@/lib/email";
 import { deliveryAreaName, isPickup, orderReference, orderTotals } from "@/lib/order-summary";
 
@@ -24,7 +24,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
   const [order, contact, site] = await Promise.all([getOrderForConfirmation(orderId), getContactContent(), getSiteSettings()]);
   if (!order) notFound();
 
-  const reference = orderReference(order.id);
+  const reference = orderReference(order);
   const pickup = isPickup(order);
   const totals = orderTotals(order, order.items);
   const firstName = order.customerName.split(" ")[0];
@@ -49,6 +49,21 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
     `Hi ${shopName}, here is my payment receipt for order #${reference} (${partlyPaid ? `balance ${formatPriceMYR(balance)}` : formatPriceMYR(order.subtotal)}${manualMethod ? `, ${METHOD_LABELS[manualMethod]}` : ""}).`
   );
   const askHref = buildWhatsAppUrl(whatsappNumber, `Hi ${shopName}, I'd like to check on my order #${reference}.`);
+  const ownCopyHref = order.phone
+    ? buildWhatsAppUrl(
+        order.phone.replace(/\D/g, "").replace(/^0/, "60"),
+        [
+          `${shopName} order #${reference}`,
+          ...order.items.map((i) => `${i.quantity > 1 ? `${i.quantity} x ` : ""}${i.name}${i.variant ? ` (${i.variant})` : ""}`),
+          `Total: ${formatPriceMYR(order.subtotal)}`,
+          paidSoFar >= total ? "Paid in full, thank you!" : paidSoFar > 0 ? `Pending: paid ${formatPriceMYR(paidSoFar)}, balance ${formatPriceMYR(balance)}` : "Awaiting payment",
+          order.pickupCode ? `${pickup ? "Pickup" : "Order"} code: ${order.pickupCode}` : "",
+          `${SITE_URL}/checkout/confirmation/${order.id}`,
+        ]
+          .filter(Boolean)
+          .join("\n")
+      )
+    : askHref;
 
   return (
     <div className="container-kflore page-section">
@@ -83,7 +98,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             </p>
             {order.email && isEmailConfigured() && !cancelled && (
               <p className="flex items-center gap-1.5 text-xs text-taupe">
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> A copy of this receipt was sent to {order.email}
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> A copy of this receipt was sent to {order.email}. You can also get it on WhatsApp below.
               </p>
             )}
           </div>
@@ -153,7 +168,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
               )}
 
               <section className="flex flex-col gap-4">
-                <ReceiptUpload orderId={order.id} uploadedAt={order.receiptUploadedAt ? new Date(order.receiptUploadedAt).toISOString() : null} />
+                <ReceiptUpload orderId={order.id} balance={balance} uploadedAt={order.receiptUploadedAt ? new Date(order.receiptUploadedAt).toISOString() : null} />
                 <a href={receiptHref} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit text-xs text-taupe underline underline-offset-4 hover:text-burgundy">
                   Or send your receipt to us on WhatsApp
                 </a>
@@ -182,6 +197,12 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             </div>
           </section>
 
+          {!cancelled && (
+            <a href={ownCopyHref} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit self-center text-xs text-burgundy underline underline-offset-4">
+              Send a copy of this receipt to my WhatsApp
+            </a>
+          )}
+
           <div className="flex flex-wrap gap-3">
             <Link href="/shop" className={buttonVariants({ variant: "secondary" })}>
               Continue shopping
@@ -199,8 +220,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             {order.items.map((item, i) => (
               <li key={i} className="flex items-start justify-between gap-3 py-2.5">
                 <span>
-                  <span className="mr-1.5 text-taupe">{i + 1}.</span>
-                  {item.quantity} × {item.name}
+                  {item.quantity > 1 ? `${item.quantity} × ` : ""}{item.name}
                   {item.variant && <span className="block text-xs text-taupe">Size: {item.variant}</span>}
                 </span>
                 <span className="shrink-0">{formatPriceMYR(parseFloat(item.price) * item.quantity)}</span>

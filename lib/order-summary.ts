@@ -3,9 +3,9 @@
  * Pure functions only (no database), so they run anywhere.
  */
 
-/** The order number customers and staff see: the first 8 characters of the id, upper case. */
-export function orderReference(id: string): string {
-  return id.slice(0, 8).toUpperCase();
+/** The order number customers and staff see: the 7-digit order number (falls back to the id's first 8 characters). */
+export function orderReference(order: { id: string; orderNumber?: number | null }): string {
+  return order.orderNumber ? String(order.orderNumber) : order.id.slice(0, 8).toUpperCase();
 }
 
 /**
