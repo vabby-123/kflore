@@ -220,6 +220,8 @@ export const orders = pgTable("orders", {
   providerBillId: text("provider_bill_id"),
   providerUrl: text("provider_url"),
   paidAt: timestamp("paid_at"),
+  /** RM received so far, confirmed by the shop. Less than `subtotal` = part-paid: the order stays pending until the balance arrives. */
+  amountPaid: numeric("amount_paid", { precision: 10, scale: 2 }).notNull().default("0"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 }, (t) => ({

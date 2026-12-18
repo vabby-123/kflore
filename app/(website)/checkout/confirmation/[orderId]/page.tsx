@@ -39,10 +39,14 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
   const cancelled = order.status === "CANCELLED" || order.paymentStatus === "CANCELLED" || order.paymentStatus === "FAILED";
   const awaitingPayment = order.paymentStatus === "PENDING" && !cancelled;
   const day = formatDay(order.deliveryDate);
+  const total = parseFloat(order.subtotal);
+  const paidSoFar = order.paymentStatus === "PAID" ? total : Math.min(total, parseFloat(order.amountPaid));
+  const balance = Math.round((total - paidSoFar) * 100) / 100;
+  const partlyPaid = awaitingPayment && paidSoFar > 0;
 
   const receiptHref = buildWhatsAppUrl(
     whatsappNumber,
-    `Hi ${shopName}, here is my payment receipt for order #${reference} (${formatPriceMYR(order.subtotal)}${manualMethod ? `, ${METHOD_LABELS[manualMethod]}` : ""}).`
+    `Hi ${shopName}, here is my payment receipt for order #${reference} (${partlyPaid ? `balance ${formatPriceMYR(balance)}` : formatPriceMYR(order.subtotal)}${manualMethod ? `, ${METHOD_LABELS[manualMethod]}` : ""}).`
   );
   const askHref = buildWhatsAppUrl(whatsappNumber, `Hi ${shopName}, I'd like to check on my order #${reference}.`);
 
@@ -64,13 +68,17 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
                 ? `Order #${reference} cancelled`
                 : order.paymentStatus === "PAID"
                   ? `Thank you, ${firstName}! Order #${reference} is confirmed.`
-                  : `Thank you, ${firstName}! Your order #${reference} is placed.`}
+                  : partlyPaid
+                    ? `Order #${reference} is pending`
+                    : `Thank you, ${firstName}! Your order #${reference} is placed.`}
             </h1>
             <p className="max-w-md text-sm text-taupe">
               {cancelled
                 ? "This order has been cancelled. Please contact us on WhatsApp if you have any questions."
                 : order.paymentStatus === "PAID"
                   ? "We've received your payment and we're preparing your flowers."
+                  : partlyPaid
+                  ? `You paid ${formatPriceMYR(paidSoFar)} of ${formatPriceMYR(total)}. Your order will be accepted after you pay the full amount. Please pay the remaining ${formatPriceMYR(balance)} below and upload your new receipt.`
                   : "Please complete your payment below and upload your receipt. We'll confirm your order as soon as we've checked it."}
             </p>
             {order.email && isEmailConfigured() && !cancelled && (
@@ -121,14 +129,19 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
           {awaitingPayment && (
             <>
               <div className="flex items-center justify-between bg-ivory px-5 py-4">
-                <span className="text-sm text-taupe">Payment due</span>
-                <span className="text-2xl font-semibold text-soft-black">{formatPriceMYR(order.subtotal)}</span>
+                <span className="text-sm text-taupe">{partlyPaid ? "Balance to pay" : "Payment due"}</span>
+                <span className="text-2xl font-semibold text-soft-black">{formatPriceMYR(balance)}</span>
               </div>
+              {partlyPaid && (
+                <p className="border border-gold/50 bg-gold/10 p-4 text-sm text-soft-black">
+                  <strong>Order pending.</strong> You&rsquo;ve paid {formatPriceMYR(paidSoFar)} of {formatPriceMYR(total)}. Once the remaining {formatPriceMYR(balance)} is paid, your order will be accepted.
+                </p>
+              )}
 
               {manualMethod && (
                 <section className="flex flex-col gap-4 border-b border-taupe/20 pb-8">
                   <h2 className="font-serif-display text-lg text-soft-black">Payment information</h2>
-                  <PaymentInstructions method={manualMethod} amount={order.subtotal} manualMethods={manualMethods} reference={reference} />
+                  <PaymentInstructions method={manualMethod} amount={balance.toFixed(2)} manualMethods={manualMethods} reference={reference} />
                 </section>
               )}
 
@@ -206,10 +219,22 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             <span>Total payment</span>
             <span>{formatPriceMYR(order.subtotal)}</span>
           </div>
+          {partlyPaid && (
+            <>
+              <div className="flex justify-between text-green-700">
+                <span>Paid so far</span>
+                <span>{formatPriceMYR(paidSoFar)}</span>
+              </div>
+              <div className="flex justify-between font-medium">
+                <span>Balance to pay</span>
+                <span>{formatPriceMYR(balance)}</span>
+              </div>
+            </>
+          )}
           <div className="flex justify-between text-xs text-taupe">
             <span>Payment</span>
             <span>
-              {manualMethod ? METHOD_LABELS[manualMethod] : "—"} · {order.paymentStatus === "PAID" ? "Paid" : cancelled ? "Cancelled" : "Awaiting payment"}
+              {manualMethod ? METHOD_LABELS[manualMethod] : "—"} · {order.paymentStatus === "PAID" ? "Paid" : cancelled ? "Cancelled" : partlyPaid ? "Part paid · pending" : "Awaiting payment"}
             </span>
           </div>
           {order.cardMessage && (

@@ -15,7 +15,7 @@ import { escapeHtml, sendEmail } from "./index";
  * own errors: an email problem must never break checkout or the admin.
  */
 
-type Kind = "placed" | "paid";
+type Kind = "placed" | "paid" | "partial";
 
 async function loadOrder(orderId: string) {
   const [order] = await db.select().from(orders).where(eq(orders.id, orderId));
@@ -68,8 +68,20 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
     : row("Deliver to", e(order.deliveryAddress).replace(/\n/g, "<br/>")) +
       row("Delivery date", `${dateLabel(order.deliveryDate)}${order.deliveryTimeSlot ? `, ${e(order.deliveryTimeSlot)}` : ""}`);
 
+  const total = parseFloat(order.subtotal);
+  const paidSoFar = Math.min(total, parseFloat(order.amountPaid ?? "0"));
+  const balance = Math.round((total - paidSoFar) * 100) / 100;
+
   let paymentBlock = "";
-  if (kind === "placed" && order.paymentStatus === "PENDING" && method) {
+  if (kind === "partial") {
+    paymentBlock = `<div style="margin:20px 0;padding:16px;border:1px solid #e0c36a;background:#fdf8e8">
+        <p style="margin:0 0 6px;font-size:15px;font-weight:bold">Order pending: part payment received</p>
+        <p style="margin:0;font-size:14px;line-height:1.6">You have paid <strong>${formatPriceMYR(paidSoFar)}</strong> of <strong>${formatPriceMYR(total)}</strong>.
+        Your order will be accepted once the full amount is paid. Please pay the remaining <strong>${formatPriceMYR(balance)}</strong>, then upload your new receipt on your order page.</p>
+      </div>
+      ${method === "bank_transfer" && site.paymentBankDetails ? `<p style="font-size:14px;padding:12px;border:1px dashed #c9bdb1;white-space:pre-line">${e(site.paymentBankDetails)}</p>` : ""}
+      <p style="margin:18px 0"><a href="${link}" style="background:#5a1725;color:#fff;padding:12px 22px;text-decoration:none;font-size:13px;letter-spacing:1px">PAY BALANCE &amp; UPLOAD RECEIPT</a></p>`;
+  } else if (kind === "placed" && order.paymentStatus === "PENDING" && method) {
     const how =
       method === "bank_transfer"
         ? site.paymentBankDetails
@@ -84,11 +96,15 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
   const heading =
     kind === "paid"
       ? `Payment received: order #${ref} is confirmed`
-      : `Thank you! We've received your order #${ref}`;
+      : kind === "partial"
+        ? `Order #${ref} is pending: ${formatPriceMYR(balance)} still to pay`
+        : `Thank you! We've received your order #${ref}`;
   const intro =
     kind === "paid"
       ? `Hi ${e(order.customerName.split(" ")[0])}, we've received your payment of ${formatPriceMYR(order.subtotal)}. Your order is confirmed and we're preparing your flowers.`
-      : `Hi ${e(order.customerName.split(" ")[0])}, thank you for ordering with ${e(shopName)}. Here is your order receipt.`;
+      : kind === "partial"
+        ? `Hi ${e(order.customerName.split(" ")[0])}, we've received ${formatPriceMYR(paidSoFar)} for your order. It is still pending until the full ${formatPriceMYR(total)} is paid.`
+        : `Hi ${e(order.customerName.split(" ")[0])}, thank you for ordering with ${e(shopName)}. Here is your order receipt.`;
 
   return `<!doctype html><html><body style="margin:0;background:#f4f2ee;font-family:Helvetica,Arial,sans-serif;color:#1f1b19">
   <div style="max-width:560px;margin:0 auto;background:#fff;padding:32px">
@@ -98,7 +114,7 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
     ${pickupBlock}
     <table style="width:100%;border-collapse:collapse;margin:16px 0">
       ${row("Order number", `#${ref}`)}
-      ${row("Payment", `${e(METHOD_LABELS[method as PaymentMethod] ?? order.paymentProvider)} · ${order.paymentStatus === "PAID" ? "Paid" : "Awaiting payment"}`)}
+      ${row("Payment", `${e(METHOD_LABELS[method as PaymentMethod] ?? order.paymentProvider)} · ${order.paymentStatus === "PAID" ? "Paid" : paidSoFar > 0 ? `Pending · paid ${formatPriceMYR(paidSoFar)}, balance ${formatPriceMYR(balance)}` : "Awaiting payment"}`)}
       ${fulfilmentRows}
       ${order.cardMessage ? row("Card message", e(order.cardMessage).replace(/\n/g, "<br/>")) : ""}
     </table>
@@ -167,5 +183,23 @@ export async function sendReceiptUploadedNotification(orderId: string) {
     });
   } catch (err) {
     console.error("[email] receipt notification failed", err);
+  }
+}
+
+/** Tells the customer how much has been received and how much is still to pay. */
+export async function sendPartialPaymentEmail(orderId: string) {
+  try {
+    const data = await loadOrder(orderId);
+    if (!data?.order.email) return;
+    const total = parseFloat(data.order.subtotal);
+    const balance = Math.round((total - parseFloat(data.order.amountPaid)) * 100) / 100;
+    await sendEmail({
+      to: data.order.email,
+      subject: `Order #${orderReference(orderId)} pending · ${formatPriceMYR(balance)} still to pay`,
+      html: buildHtml(data, "partial"),
+      replyTo: data.contact.email || undefined,
+    });
+  } catch (err) {
+    console.error("[email] partial payment email failed", err);
   }
 }

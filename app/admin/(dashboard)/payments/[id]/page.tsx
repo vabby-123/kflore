@@ -7,6 +7,7 @@ import { auditLogs, orderItems, orders, users } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { OrderStatusSelect } from "@/components/admin/order-status-select";
 import { MarkPaidButton } from "@/components/admin/mark-paid-button";
+import { RecordPaymentForm } from "@/components/admin/record-payment-form";
 import { CopyButton } from "@/components/ecommerce/copy-button";
 import { formatPriceMYR } from "@/lib/utils";
 import { ORDER_METHOD_LABELS, PAYMENT_BADGE, customerWhatsAppUrl, orderRef } from "@/lib/admin/orders";
@@ -20,6 +21,7 @@ const ACTION_LABELS: Record<string, string> = {
   create: "Order placed",
   "update-status": "Fulfillment status changed to",
   "mark-paid": "Marked as paid",
+  "part-payment": "Part payment recorded:",
 };
 
 function Field({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) {
@@ -59,6 +61,10 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
   ]);
 
   const canMarkPaid = order.paymentStatus === "PENDING";
+  const total = parseFloat(order.subtotal);
+  const paidSoFar = order.paymentStatus === "PAID" ? total : Math.min(total, parseFloat(order.amountPaid));
+  const balance = Math.round((total - paidSoFar) * 100) / 100;
+  const partlyPaid = canMarkPaid && paidSoFar > 0;
   const waUrl = customerWhatsAppUrl(order.phone);
   const pickup = order.fulfillment === "pickup";
   // Ready-to-send WhatsApp message with the order details, for staff to send in one tap.
@@ -67,7 +73,11 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
     "",
     ...items.map((i) => `${i.quantity} x ${i.name}${i.variant ? ` (${i.variant})` : ""}`),
     `Total: ${formatPriceMYR(order.subtotal)}`,
-    order.paymentStatus === "PAID" ? "Payment: received, thank you!" : `Payment: awaiting ${ORDER_METHOD_LABELS[order.paymentProvider ?? ""] ?? "payment"}`,
+    order.paymentStatus === "PAID"
+      ? "Payment: received, thank you!"
+      : partlyPaid
+        ? `Order pending: we received ${formatPriceMYR(paidSoFar)} of ${formatPriceMYR(total)}. Once the remaining ${formatPriceMYR(balance)} is paid, your order will be accepted.`
+        : `Payment: awaiting ${ORDER_METHOD_LABELS[order.paymentProvider ?? ""] ?? "payment"}`,
     pickup
       ? `Self pickup${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}. Your pickup code is ${order.pickupCode}.`
       : `Delivery${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}.`,
@@ -91,7 +101,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           <p className="text-sm text-taupe">Placed {formatDateTimeMYT(order.createdAt)}</p>
         </div>
         <div className="flex items-center gap-3">
-          <Badge variant={PAYMENT_BADGE[order.paymentStatus] ?? "muted"}>{order.paymentStatus}</Badge>
+          <Badge variant={PAYMENT_BADGE[order.paymentStatus] ?? "muted"}>{partlyPaid ? "PART PAID" : order.paymentStatus}</Badge>
           {canMarkPaid && <MarkPaidButton id={order.id} />}
         </div>
       </div>
@@ -100,7 +110,26 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
         <p className="border border-gold/40 bg-gold/10 p-4 text-sm text-soft-black">
           Waiting for payment of <strong>{formatPriceMYR(order.subtotal)}</strong> by {ORDER_METHOD_LABELS[order.paymentProvider ?? ""] ?? order.paymentProvider}.
           Check that this amount has arrived in your account, then press &ldquo;Mark as Paid&rdquo;. The order moves to CONFIRMED.
+          {partlyPaid && (
+            <>
+              {" "}
+              <strong>
+                Part paid: {formatPriceMYR(paidSoFar)} received, {formatPriceMYR(balance)} still to pay.
+              </strong>
+            </>
+          )}
         </p>
+      )}
+
+      {canMarkPaid && (
+        <div className="flex flex-col gap-3 border border-taupe/15 bg-white p-6">
+          <h2 className="font-serif-display text-lg text-soft-black">Customer paid only part?</h2>
+          <p className="text-sm text-taupe">
+            Enter the amount that actually arrived (e.g. 50 of {formatPriceMYR(total)}). The order stays pending, and the customer is emailed that {formatPriceMYR(balance)} is still to pay.
+            When the recorded payments reach the full amount the order is accepted automatically. Then press &ldquo;Send order details on WhatsApp&rdquo; to tell them there too.
+          </p>
+          <RecordPaymentForm id={order.id} balance={balance} />
+        </div>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -133,7 +162,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           {order.receiptFile ? (
             <>
               <p className="text-sm text-taupe">
-                Uploaded by the customer {formatDateTimeMYT(order.receiptUploadedAt)}. Check the amount ({formatPriceMYR(order.subtotal)}) and reference #{orderRef(order.id)} against your bank or eWallet app before marking it paid.
+                {order.receiptUploadedAt ? `Uploaded by the customer ${formatDateTimeMYT(order.receiptUploadedAt)}.` : "Earlier receipt (for the part payment already recorded). Waiting for the customer's new receipt."} Check the amount ({formatPriceMYR(balance || total)}) and reference #{orderRef(order.id)} against your bank or eWallet app before marking it paid.
               </p>
               {order.receiptFile.endsWith(".pdf") ? (
                 <a href={`/api/admin/receipts/${order.id}`} target="_blank" rel="noopener noreferrer" className="focus-ring w-fit border border-burgundy px-3 py-2 text-xs uppercase tracking-label text-burgundy">
