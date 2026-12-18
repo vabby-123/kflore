@@ -43,7 +43,7 @@ export function Footer({
         {/* Statement */}
         <div className="flex flex-col gap-10 border-b border-ivory/15 pb-16 md:flex-row md:items-end md:justify-between md:pb-20">
           <div className="flex max-w-2xl flex-col gap-6">
-            <Logo light className="text-5xl tracking-[0.06em] md:text-7xl" />
+            <Logo light />
             <p className="font-serif-display text-2xl leading-snug text-ivory/85 md:text-3xl">{site.footerStatement}</p>
           </div>
           <a

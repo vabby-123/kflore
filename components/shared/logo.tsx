@@ -1,9 +1,10 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 /**
- * KFLORÉ wordmark — set in the brand serif, not an image, so it stays crisp at any size and
- * recolors instantly with the header's transparent-over-hero → solid transition.
+ * KFLORÉ wordmark — the brand's gold lettering as a transparent PNG, so it sits cleanly on the
+ * hero photo, the solid header and the burgundy footer alike.
  */
 export function Logo({
   className,
@@ -11,22 +12,25 @@ export function Logo({
   inherit,
 }: {
   className?: string;
-  /** Ivory wordmark (for dark backgrounds, e.g. the footer). */
+  /** Kept for call-site compatibility; the artwork is the same on every background. */
   light?: boolean;
-  /** Follow the sticky header's colour state (transparent-over-hero vs solid). */
   inherit?: boolean;
 }) {
   return (
-    <Link
-      href="/"
-      className={cn(
-        "focus-ring font-serif-display text-2xl tracking-[0.1em] lg:text-[1.65rem]",
-        inherit ? "text-[color:var(--hdr-brand)]" : light ? "text-ivory" : "text-burgundy",
+    <Link href="/" className={cn(
+        "focus-ring inline-block",
+        inherit && "logo-badge",
+        !light && !inherit && "rounded-sm bg-burgundy px-4 py-2",
         className
-      )}
-      aria-label="KFLORÉ home"
-    >
-      KFLORÉ
+      )} aria-label="KFLORÉ home">
+      <Image
+        src="/brand/kflore-wordmark.png"
+        alt="KFLORÉ"
+        width={900}
+        height={203}
+        priority
+        className={cn("w-auto", light ? "h-14 md:h-20" : "h-7 lg:h-8")}
+      />
     </Link>
   );
 }
