@@ -342,13 +342,3 @@ main img {
     filter: brightness(1.05) saturate(1.1) contrast(1.03);
   }
 }
-
-/* The gold wordmark needs a burgundy backing once the header turns ivory. */
-.logo-badge {
-  border-radius: 2px;
-  padding: 0.2rem 0.75rem;
-  transition: background-color 0.3s ease;
-}
-[data-header][data-scrolled] .logo-badge {
-  background-color: var(--color-burgundy);
-}
