@@ -88,21 +88,28 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             )}
           </div>
 
+          {!cancelled && (
+            <p className="mx-auto max-w-md text-center text-sm text-taupe">
+              Your order has been successfully placed. You&rsquo;ll get shipping and delivery updates by email. Thank you for shopping with us online!
+            </p>
+          )}
+
+          {!cancelled && order.pickupCode && (
+            <section className="flex flex-col items-center gap-2 border-y border-taupe/20 py-6 text-center">
+              <h2 className="text-sm font-medium uppercase tracking-label text-soft-black">{pickup ? "Pickup code" : "Order code"}</h2>
+              <div className="flex gap-1.5" aria-label={`${pickup ? "Pickup" : "Order"} code ${order.pickupCode.split("").join(" ")}`}>
+                {order.pickupCode.split("").map((digit, i) => (
+                  <span key={i} className="flex h-11 w-9 items-center justify-center border border-taupe/40 bg-white text-lg font-semibold text-soft-black">
+                    {digit}
+                  </span>
+                ))}
+              </div>
+              {pickup && <p className="text-xs text-taupe">Show this code to the staff</p>}
+            </section>
+          )}
+
           {pickup && !cancelled && (
-            <section className="flex flex-col items-center gap-5 border-y border-taupe/20 py-6 text-center">
-              {order.pickupCode && (
-                <div className="flex flex-col items-center gap-2">
-                  <h2 className="text-sm font-medium uppercase tracking-label text-soft-black">Pickup code</h2>
-                  <div className="flex gap-1.5" aria-label={`Pickup code ${order.pickupCode.split("").join(" ")}`}>
-                    {order.pickupCode.split("").map((digit, i) => (
-                      <span key={i} className="flex h-11 w-9 items-center justify-center border border-taupe/40 bg-white text-lg font-semibold text-soft-black">
-                        {digit}
-                      </span>
-                    ))}
-                  </div>
-                  <p className="text-xs text-taupe">Show this code to our staff when you collect your order.</p>
-                </div>
-              )}
+            <section className="flex flex-col items-center gap-5 border-b border-taupe/20 pb-6 text-center">
               <div className="flex flex-col items-center gap-1 text-sm">
                 <h2 className="text-sm font-medium uppercase tracking-label text-soft-black">Pickup info</h2>
                 <span className="font-medium text-soft-black">{shopName}</span>
@@ -192,6 +199,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
             {order.items.map((item, i) => (
               <li key={i} className="flex items-start justify-between gap-3 py-2.5">
                 <span>
+                  <span className="mr-1.5 text-taupe">{i + 1}.</span>
                   {item.quantity} × {item.name}
                   {item.variant && <span className="block text-xs text-taupe">Size: {item.variant}</span>}
                 </span>

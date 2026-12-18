@@ -80,7 +80,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
         : `Payment: awaiting ${ORDER_METHOD_LABELS[order.paymentProvider ?? ""] ?? "payment"}`,
     pickup
       ? `Self pickup${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}. Your pickup code is ${order.pickupCode}.`
-      : `Delivery${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}.`,
+      : `Delivery${order.deliveryDate ? ` on ${formatDeliveryDay(order.deliveryDate, { weekday: true })}` : ""}${order.deliveryTimeSlot ? `, ${order.deliveryTimeSlot}` : ""}.${order.pickupCode ? ` Your order code is ${order.pickupCode}.` : ""}`,
     "",
     `Your order page: ${SITE_URL}/checkout/confirmation/${order.id}`,
   ].join("\n");
@@ -182,12 +182,12 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
       )}
 
       <div className="grid gap-6 border border-taupe/15 bg-white p-6 sm:grid-cols-2">
-        {pickup && (
-          <Field label="Self pickup" wide>
+        {order.pickupCode && (
+          <Field label={pickup ? "Self pickup" : "Order code"} wide>
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-xs text-taupe">Pickup code</span>
+              <span className="text-xs text-taupe">{pickup ? "Pickup code" : "Code"}</span>
               <span className="border border-burgundy px-3 py-1 font-mono text-xl tracking-[0.3em] text-burgundy">{order.pickupCode}</span>
-              <span className="text-xs text-taupe">Check the customer&rsquo;s code matches before handing over.</span>
+              {pickup && <span className="text-xs text-taupe">Check the customer&rsquo;s code matches before handing over.</span>}
             </div>
           </Field>
         )}
@@ -233,6 +233,7 @@ export default async function AdminPaymentDetailPage({ params }: { params: Promi
           {items.map((item) => (
             <li key={item.id} className="flex items-center justify-between py-3 text-sm">
               <span>
+                <span className="mr-1.5 text-taupe">{items.indexOf(item) + 1}.</span>
                 {item.quantity} × {item.name}
                 {item.variant && <span className="text-taupe"> ({item.variant})</span>}
               </span>

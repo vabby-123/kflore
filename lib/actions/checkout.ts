@@ -151,8 +151,8 @@ export async function createCheckout(_prev: CheckoutState, formData: FormData): 
       phone: data.phone,
       email: data.email || null,
       fulfillment: data.fulfillment,
-      // A 6-digit code the customer shows when collecting; leading zeros are fine (it's text).
-      pickupCode: isPickup ? String(randomInt(0, 1_000_000)).padStart(6, "0") : null,
+      // A 6-digit order code on every order (pickup and delivery); leading zeros are fine (it's text).
+      pickupCode: String(randomInt(0, 1_000_000)).padStart(6, "0"),
       deliveryAddress: isPickup ? null : data.deliveryAddress,
       // The order keeps the area, postcode and charge as text; the delivery charge itself is
       // total − items + discount (see lib/order-summary.ts).

@@ -44,8 +44,8 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
 
   const itemRows = items
     .map(
-      (i) =>
-        `<tr><td style="padding:8px 0;font-size:14px;border-bottom:1px solid #eee">${i.quantity} × ${e(i.name)}${i.variant ? ` <span style="color:#8a7f76">(${e(i.variant)})</span>` : ""}</td><td style="padding:8px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee">${formatPriceMYR(parseFloat(i.price) * i.quantity)}</td></tr>`
+      (i, n) =>
+        `<tr><td style="padding:8px 0;font-size:14px;border-bottom:1px solid #eee"><span style="color:#8a7f76">${n + 1}.</span> ${i.quantity} × ${e(i.name)}${i.variant ? ` <span style="color:#8a7f76">(${e(i.variant)})</span>` : ""}</td><td style="padding:8px 0;font-size:14px;text-align:right;border-bottom:1px solid #eee">${formatPriceMYR(parseFloat(i.price) * i.quantity)}</td></tr>`
     )
     .join("");
   const totalRows = [
@@ -54,11 +54,11 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
     `<tr><td style="padding:10px 0;font-size:15px;font-weight:bold;border-top:1px solid #ccc">Total</td><td style="padding:10px 0;font-size:15px;font-weight:bold;text-align:right;border-top:1px solid #ccc">${formatPriceMYR(order.subtotal)}</td></tr>`,
   ].join("");
 
-  const pickupBlock = pickup
+  const pickupBlock = order.pickupCode
     ? `<div style="margin:20px 0;padding:16px;border:1px solid #d9cfc4;background:#faf7f2;text-align:center">
-         <div style="font-size:12px;letter-spacing:2px;color:#8a7f76">PICKUP CODE</div>
+         <div style="font-size:12px;letter-spacing:2px;color:#8a7f76">${pickup ? "PICKUP CODE" : "ORDER CODE"}</div>
          <div style="font-size:30px;letter-spacing:8px;font-weight:bold;color:#5a1725;margin:6px 0">${e(order.pickupCode)}</div>
-         <div style="font-size:12px;color:#8a7f76">Show this code to our staff when you collect your order.</div>
+         ${pickup ? `<div style="font-size:12px;color:#8a7f76">Show this code to the staff</div>` : ""}
        </div>`
     : "";
 
@@ -111,6 +111,7 @@ function buildHtml(data: NonNullable<Awaited<ReturnType<typeof loadOrder>>>, kin
     <div style="font-family:Georgia,serif;font-size:24px;letter-spacing:3px;text-align:center;color:#5a1725">KFLORÉ</div>
     <h2 style="font-family:Georgia,serif;font-weight:normal;font-size:20px;margin:24px 0 8px">${heading}</h2>
     <p style="font-size:14px;line-height:1.6">${intro}</p>
+    ${kind === "placed" ? `<p style="font-size:14px;line-height:1.6">Your order has been successfully placed. You'll get shipping and delivery updates by email. Thank you for shopping with us online!</p>` : ""}
     ${pickupBlock}
     <table style="width:100%;border-collapse:collapse;margin:16px 0">
       ${row("Order number", `#${ref}`)}
